@@ -16,7 +16,7 @@
 <body>
 <div class="sim" id="app">
   <h1>עמוד זיקוק רציף במצב עמיד: אתנול ומים</h1>
-  <p class="lead">שנו את נתוני ההזנה ואת הריכוזים בזרמי היציאה. עובי כל חץ פרופורציונלי לספיקה, והפס הצבעוני מראה כמה אתנול וכמה מים יש בכל זרם.</p>
+  <p class="lead">כמו בשאלה מהספר: יש ארבעה נתונים (ספיקת ההזנה ושלושה ריכוזים) ושני נעלמים (ספיקות היציאה). אתם קובעים את ארבעת הנתונים, והסימולציה פותרת את שני המאזנים. עובי כל חץ פרופורציונלי לספיקה, והפס הצבעוני מראה כמה אתנול וכמה מים יש בכל זרם.</p>
 
   <div class="toolbar">
     <button class="btn" id="reset">חזרה לדוגמה מהספר</button>
@@ -30,11 +30,15 @@
       <div class="key"><span><i style="background:#7b3fb5"></i>אתנול</span><span><i style="background:#8cc4f0"></i>מים</span></div>
     </div>
     <div class="panel" style="flex:1 1 250px">
+      <p style="margin:0 0 2px;font-weight:800">הנתונים (אתם קובעים)</p>
+      <p class="note" style="margin:0 0 6px">כל נתון זז רק כשמזיזים אותו. שום נתון לא מתעדכן אוטומטית.</p>
       <label class="ctl"><span class="lab">ספיקת ההזנה F<output id="oF"></output></span><input type="range" id="F" min="200" max="2000" step="50" value="1000"></label>
       <label class="ctl"><span class="lab">אתנול בהזנה<output id="oxF"></output></span><input type="range" id="xF" min="1" max="99" step="1" value="40"></label>
       <label class="ctl"><span class="lab">אתנול בזרם העליון<output id="oxD"></output></span><input type="range" id="xD" min="1" max="99" step="1" value="90"></label>
       <label class="ctl"><span class="lab">אתנול בזרם התחתון<output id="oxB"></output></span><input type="range" id="xB" min="0" max="99" step="1" value="5"></label>
       <p class="note">כל האחוזים משקליים.</p>
+      <p style="margin:10px 0 0;font-weight:800">הנעלמים (מחושבים)</p>
+      <p class="note" style="margin:0">ספיקת הזרם העליון ṁ₁ וספיקת הזרם התחתון ṁ₂.</p>
     </div>
   </div>
 

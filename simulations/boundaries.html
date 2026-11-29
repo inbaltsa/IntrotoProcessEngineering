@@ -20,7 +20,6 @@
   #quizBox { display: none; }
   .quiz #quizBox { display: block; }
   .quiz #exploreBox { display: none; }
-  .yn { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -32,11 +31,6 @@
     <div class="seg" id="modeSeg">
       <button data-m="explore" class="on">חקירה</button>
       <button data-m="quiz">תרגול</button>
-    </div>
-    <span class="spacer"></span>
-    <div class="seg" id="balSeg">
-      <button data-b="total" class="on">מאזן על כלל החומר</button>
-      <button data-b="comp">מאזן על המגיב A</button>
     </div>
   </div>
 
@@ -61,15 +55,12 @@
   </div>
 
   <div id="quizBox" class="panel" style="margin-top:10px">
-    <p class="qtext">לחצו על כל זרם שחוצה את הגבול המסומן: לחיצה אחת = נכנס, שתיים = יוצא, שלוש = ביטול.</p>
-    <div class="yn" id="ynBox">במאזן על המגיב A, האם יופיע איבר צריכה (C)?
-      <div class="seg" id="ynSeg"><button data-y="1">כן</button><button data-y="0">לא</button></div>
-    </div>
+    <p class="qtext">לחצו על כל זרם שחוצה את הגבול המסומן: לחיצה אחת = נכנס, שתיים = יוצא, שלוש = ביטול. אחרי בדיקה אפשר לתקן ולבדוק שוב.</p>
     <div class="toolbar" style="margin-top:10px;margin-bottom:0">
       <button class="btn primary" id="qCheck">בדיקה</button>
       <button class="btn" id="qNext">גבול חדש</button>
       <span class="spacer"></span>
-      <span>ניקוד: <span class="score" id="qScore">0 / 0</span></span>
+      <span>נפתרו: <span class="score" id="qScore">0</span> · מהם בניסיון הראשון: <span class="score" id="qFirst">0</span></span>
     </div>
     <div class="status" id="qFb" style="display:none"></div>
   </div>
@@ -107,9 +98,9 @@
     { n: 'תגובה + הפרדה', sel: [1, 2] }
   ];
 
-  let mode = 'explore', bal = 'total';
+  let mode = 'explore';
   let sel = new Set([0, 1, 2]);
-  let quiz = { sel: null, marks: {}, yn: null, done: false, right: 0, total: 0, last: -1 };
+  let quiz = { sel: null, marks: {}, wrong: new Set(), solved: false, tries: 0, nSolved: 0, nFirst: 0, last: -1 };
 
   const inside = (end, set) => end !== 'env' && set.has(end);
   function classify(st, set) {
@@ -164,11 +155,8 @@
       let mk = cls;
       if (mode === 'quiz') {
         const m = quiz.marks[st.k];
-        if (quiz.done) {
-          const truth = classify(st, set);
-          const truthX = (truth === 'in' || truth === 'out') ? truth : null;
-          if ((m || null) === truthX) { color = truthX ? COL[truthX] : '#b8c2cf'; mk = truthX || 'internal'; w = truthX ? 5 : 2.5; dash = ''; }
-          else { color = '#c62828'; mk = 'none'; w = 5; dash = '4 4'; }
+        if (quiz.wrong.has(st.k)) {
+          color = '#c62828'; mk = 'none'; w = 5; dash = '4 4';
         } else {
           color = m ? COL[m] : '#7d8a9a'; mk = m || 'none'; w = m ? 5 : 2.5; dash = '';
         }
@@ -194,10 +182,6 @@
       t.textContent = u.he;
       const t2 = el('text', { x: u.x + UW / 2, y: UY + 52, 'text-anchor': 'middle', 'font-size': 12.5, fill: '#7d8a9a' }, g);
       t2.textContent = u.en;
-      if (u.id === 1) {
-        const t3 = el('text', { x: u.x + UW / 2, y: UY + UH + 16, 'text-anchor': 'middle', 'font-size': 12, fill: '#7b3fb5' }, svg);
-        t3.textContent = 'כאן A נצרך';
-      }
       const toggle = () => { if (mode !== 'explore') return; sel.has(u.id) ? sel.delete(u.id) : sel.add(u.id); clearPre(); render(); };
       g.addEventListener('click', toggle);
       g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
@@ -218,29 +202,16 @@
     const ins = S.filter(s => classify(s, sel) === 'in').map(s => s.k);
     const outs = S.filter(s => classify(s, sel) === 'out').map(s => s.k);
     const internal = S.filter(s => classify(s, sel) === 'internal').map(s => s.k);
-    const hasR = sel.has(1);
     $('#crossTxt').innerHTML = 'נכנסים: <b>' + (ins.join(', ') || 'אין') + '</b> · יוצאים: <b>' + (outs.join(', ') || 'אין') + '</b>' +
       (internal.length ? ' · זרמים פנימיים (לא במאזן): <b>' + internal.join(', ') + '</b>' : '');
-
+    $('#eqGen').textContent = 'In = Out';
+    $('#eqNote').textContent = 'מצב עמיד, מאזן על כלל החומר: מה שנכנס דרך הגבול שווה למה שיוצא דרכו.';
+    $('#eqSys').textContent = ins.join(' + ') + '  =  ' + outs.join(' + ');
     const st = $('#stat');
-    if (bal === 'total') {
-      $('#eqGen').innerHTML = 'In − Out + G − C = 0';
-      $('#eqNote').textContent = 'מצב עמיד, מאזן על כלל החומר: אין יצירה או צריכה של מסה, ולכן G = C = 0.';
-      $('#eqSys').textContent = ins.join(' + ') + '  =  ' + outs.join(' + ');
-      st.className = 'status info';
-      st.textContent = hasR
-        ? 'גם כשיש תגובה בתוך המערכת, המסה הכוללת נשמרת: במאזן על כלל החומר אין איבר יצירה או צריכה.'
-        : 'אין תגובה בתוך הגבול, ולכן מה שנכנס הוא מה שיוצא.';
-    } else {
-      const sub = k => 'ṁA,' + k;
-      $('#eqGen').innerHTML = 'In − Out + G − C = 0';
-      $('#eqNote').textContent = 'מצב עמיד, מאזן על המגיב A:';
-      $('#eqSys').textContent = ins.map(sub).join(' + ') + (hasR ? '  −  C' : '') + '  =  ' + outs.map(sub).join(' + ');
-      st.className = hasR ? 'status warn' : 'status info';
-      st.textContent = hasR
-        ? 'הריאקטור בתוך הגבול, ולכן במאזן על A מופיע איבר צריכה C: חלק מ-A נעלם בתגובה.'
-        : 'הריאקטור מחוץ לגבול, ולכן במאזן על A אין איבר צריכה, כמו במאזן על כלל החומר.';
-    }
+    st.className = 'status info';
+    st.textContent = internal.length
+      ? 'הזרמים ' + internal.join(', ') + ' נמצאים כולם בתוך הגבול, ולכן הם לא מופיעים במאזן הזה.'
+      : 'כל הזרמים של היחידה חוצים את הגבול, ולכן כולם מופיעים במאזן.';
   }
 
   // presets
@@ -255,48 +226,39 @@
     let i;
     do { i = Math.floor(Math.random() * PRE.length); } while (i === quiz.last);
     quiz.last = i;
-    quiz.sel = new Set(PRE[i].sel); quiz.marks = {}; quiz.yn = null; quiz.done = false;
-    document.querySelectorAll('#ynSeg button').forEach(b => b.classList.remove('on'));
+    quiz.sel = new Set(PRE[i].sel); quiz.marks = {}; quiz.wrong = new Set(); quiz.solved = false; quiz.tries = 0;
     $('#qFb').style.display = 'none';
     render();
   }
   function onStream(k) {
-    if (mode !== 'quiz' || quiz.done) return;
+    if (mode !== 'quiz' || quiz.solved) return;
     const order = [undefined, 'in', 'out'];
     const cur = order.indexOf(quiz.marks[k]);
     quiz.marks[k] = order[(cur + 1) % 3];
+    quiz.wrong.delete(k);
     render();
   }
-  document.querySelectorAll('#ynSeg button').forEach(b => b.addEventListener('click', () => {
-    if (quiz.done) return;
-    quiz.yn = b.dataset.y;
-    document.querySelectorAll('#ynSeg button').forEach(x => x.classList.toggle('on', x === b));
-  }));
   $('#qCheck').addEventListener('click', () => {
-    if (quiz.done) return;
-    let wrong = [];
+    if (quiz.solved) return;
+    const wrong = [];
     S.forEach(st => {
       const t = classify(st, quiz.sel);
       const truth = (t === 'in' || t === 'out') ? t : undefined;
       if (quiz.marks[st.k] !== truth) wrong.push(st.k);
     });
-    const ynTruth = quiz.sel.has(1) ? '1' : '0';
-    const ynOk = quiz.yn === ynTruth;
-    quiz.done = true; quiz.total++;
-    const ok = wrong.length === 0 && ynOk;
-    if (ok) quiz.right++;
-    $('#qScore').textContent = quiz.right + ' / ' + quiz.total;
+    quiz.tries++; quiz.wrong = new Set(wrong);
     const fb = $('#qFb');
     fb.style.display = 'block';
-    const ins = S.filter(s => classify(s, quiz.sel) === 'in').map(s => s.k).join(', ') || 'אין';
-    const outs = S.filter(s => classify(s, quiz.sel) === 'out').map(s => s.k).join(', ') || 'אין';
-    let msg = ok ? 'מצוין! ' : '';
-    if (wrong.length) msg += 'יש לבדוק שוב את הזרמים המסומנים באדום: ' + wrong.join(', ') + '. ';
-    if (quiz.yn === null) msg += 'לא נבחרה תשובה לשאלת איבר הצריכה. ';
-    else if (!ynOk) msg += quiz.sel.has(1) ? 'הריאקטור בתוך הגבול, ולכן יש איבר צריכה. ' : 'הריאקטור מחוץ לגבול, ולכן אין איבר צריכה. ';
-    msg += 'נכנסים: ' + ins + ' · יוצאים: ' + outs + '.';
-    fb.className = 'status ' + (ok ? 'ok' : 'bad');
-    fb.textContent = msg;
+    if (wrong.length === 0) {
+      quiz.solved = true; quiz.nSolved++;
+      if (quiz.tries === 1) quiz.nFirst++;
+      $('#qScore').textContent = quiz.nSolved; $('#qFirst').textContent = quiz.nFirst;
+      fb.className = 'status ok';
+      fb.textContent = (quiz.tries === 1 ? 'מצוין, נכון כבר בניסיון הראשון!' : 'נכון!') + ' אפשר לעבור לגבול חדש.';
+    } else {
+      fb.className = 'status bad';
+      fb.textContent = (wrong.length === 1 ? 'זרם אחד מסומן' : wrong.length + ' זרמים מסומנים') + ' לא נכון (באדום). לחצו עליהם כדי לתקן, ובדקו שוב.';
+    }
     render();
   });
   $('#qNext').addEventListener('click', newQuiz);
@@ -306,13 +268,7 @@
     mode = b.dataset.m;
     document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === b));
     $('#app').classList.toggle('quiz', mode === 'quiz');
-    $('#balSeg').style.visibility = mode === 'quiz' ? 'hidden' : 'visible';
     if (mode === 'quiz' && !quiz.sel) newQuiz(); else render();
-  }));
-  document.querySelectorAll('#balSeg button').forEach(b => b.addEventListener('click', () => {
-    bal = b.dataset.b;
-    document.querySelectorAll('#balSeg button').forEach(x => x.classList.toggle('on', x === b));
-    render();
   }));
 
   function render() { draw(); if (mode === 'explore') explainText(); }

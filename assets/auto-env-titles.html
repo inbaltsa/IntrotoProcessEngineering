@@ -49,8 +49,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // ניקוי "Remark./Proof." שנדבק לפסקה הראשונה
       const firstP = div.querySelector(':scope > p');
-      if (firstP) {
-        firstP.innerHTML = firstP.innerHTML.replace(/^\s*(Remark|Proof)\.?\s*/i, '');
+      // Only rewrite when the label is actually there: rewriting innerHTML
+      // unconditionally replaced the paragraph's nodes while MathJax was still
+      // typesetting them, which left the math in that paragraph as raw TeX.
+      const LABEL = /^\s*(Remark|Proof)\.?\s*/i;
+      if (firstP && LABEL.test(firstP.textContent)) {
+        firstP.innerHTML = firstP.innerHTML.replace(LABEL, '');
       }
     });
   });

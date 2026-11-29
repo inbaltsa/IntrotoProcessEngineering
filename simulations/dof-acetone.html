@@ -19,7 +19,8 @@
   .count li { margin: 1px 0; }
   .count .num { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
   .dof { text-align: center; margin-top: 10px; }
-  .dof .big { font-size: 1.35rem; font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+  .dof .big { font-size: 1.4rem; font-weight: 700; direction: ltr; unicode-bidi: isolate; font-family: 'Cambria Math', 'Times New Roman', serif; font-style: italic; }
+  .dof .big sub { font-size: 0.6em; font-style: normal; }
   details.sol { margin-top: 10px; }
   details.sol summary { cursor: pointer; font-weight: 700; }
   @media (max-width: 560px) { .count { grid-template-columns: 1fr; } }
@@ -197,7 +198,7 @@
     $('#nU').textContent = a.U.length; $('#nE').textContent = a.E.length;
     $('#lU').innerHTML = a.U.map(x => `<li>${x}</li>`).join('');
     $('#lE').innerHTML = a.E.map(x => `<li>${x}</li>`).join('');
-    $('#dofEq').textContent = `N_DOF = ${a.U.length} − ${a.E.length} = ${a.dof}`;
+    $('#dofEq').innerHTML = `N<sub>DOF</sub> = ${a.U.length} − ${a.E.length} = ${String(a.dof).replace('-', '−')}`;
 
     const r = solve(s), stt = $('#stat'), sol = $('#sol');
     let cls, msg, solHtml = '';
@@ -217,7 +218,7 @@
       }
     } else if (r.left.length) {
       cls = 'warn';
-      msg = 'N_DOF = 0, ובכל זאת אין פתרון יחיד! כל שלוש הספיקות ידועות, ולכן המאזן הכולל לא מוסיף מידע חדש: זו ספירה כפולה. בפועל המערכת תת-מוגדרת.';
+      msg = 'מספר דרגות החופש הוא 0, ובכל זאת אין פתרון יחיד! כל שלוש הספיקות ידועות, ולכן המאזן הכולל לא מוסיף מידע חדש: זו ספירה כפולה. בפועל המערכת תת-מוגדרת.';
       solHtml = '<p class="note">נשארו שני נעלמים (שברי האצטון) ורק משוואה אחת שימושית: מאזן האצטון.</p>';
     } else {
       cls = 'ok';

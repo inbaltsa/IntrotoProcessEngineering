@@ -38,7 +38,11 @@
   <div class="panel" style="margin-top:12px">
     <div class="eq"><span class="lbl">מאזן כולל:</span> <span id="eqT"></span></div>
     <div class="eq"><span class="lbl">מאזן על המלח:</span> <span id="eqS"></span></div>
-    <div class="diagram" style="margin-top:8px"><svg id="line" viewBox="0 0 520 92" role="img" aria-label="ציר ריכוזים"></svg></div>
+    <div class="diagram" style="margin-top:8px;padding:8px 10px">
+      <p style="margin:0;font-weight:800">איפה הריכוז הרצוי ביחס לשתי התמיסות?</p>
+      <p class="note" style="margin:0">אפשר לגרור כל אחת משלוש הנקודות על הציר (או להשתמש במחוונים). הפס שמתחת לציר מראה מאיזו תמיסה מורכבת המנה.</p>
+      <svg id="line" viewBox="0 0 520 150" role="img" aria-label="ציר ריכוזים והרכב המנה" style="touch-action:none;cursor:grab"></svg>
+    </div>
     <table class="res" style="margin-top:8px">
       <tr><th></th><th>מסה (kg)</th><th>מלח (kg)</th></tr>
       <tr><td>תמיסה מרוכזת m₁</td><td class="resv" id="m1"></td><td class="resv" id="s1"></td></tr>
@@ -55,6 +59,8 @@
   const fmt = (v, d = 0) => (Math.abs(v) < 1e-9 ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
   const pct = v => (+v).toFixed(2).replace(/\.?0+$/, '') + '%';
   const DEF = { V: 1000, x1: 5, x2: 0.5, xf: 0.9 };
+  const AX0 = 30, AXW = 460;
+  let dragHi = 0, lastHi = 0.06;
 
   function tank(x, y, w, h, frac, label, sub, col, known) {
     const f = Math.max(0, Math.min(1, frac));
@@ -99,16 +105,32 @@
     g += `<text x="409" y="200" text-anchor="middle" font-size="13" fill="#1e3a5f" font-weight="700">ערבוב</text>`;
     $('#svg').innerHTML = g;
 
-    // concentration line
-    const hi = Math.max(x1, x2, xf) * 1.08 || 0.01;
-    const X = c => 30 + 460 * c / hi;
-    let L = `<line x1="30" y1="40" x2="490" y2="40" stroke="#9aa6b5" stroke-width="2"/>`;
+    // concentration axis (draggable) + share of each solution in the batch
+    const hi = dragHi || (Math.max(x1, x2, xf) * 1.15 || 0.01);
+    lastHi = hi;
+    const X = c => AX0 + AXW * c / hi;
+    let L = `<line x1="${AX0}" y1="44" x2="${AX0 + AXW}" y2="44" stroke="#9aa6b5" stroke-width="2"/>`;
     const lo = Math.min(x1, x2), up = Math.max(x1, x2);
-    if (!err) L += `<line x1="${X(lo)}" y1="40" x2="${X(up)}" y2="40" stroke="#1e3a5f" stroke-width="5"/>`;
-    const mark = (c, txt, col, above) => `<circle cx="${X(c)}" cy="40" r="7" fill="${col}"/>` +
-      `<text x="${X(c)}" y="${above ? 22 : 70}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${col}">${txt}</text>` +
-      `<text x="${X(c)}" y="${above ? 8 : 86}" text-anchor="middle" font-size="12" fill="#4a5a6e" direction="ltr">${pct(c * 100)}</text>`;
+    if (!err) L += `<line x1="${X(lo)}" y1="44" x2="${X(up)}" y2="44" stroke="#1e3a5f" stroke-width="5"/>`;
+    const mark = (c, txt, col, above) => `<circle cx="${X(c)}" cy="44" r="9" fill="${col}" stroke="#fff" stroke-width="2"/>` +
+      `<text x="${X(c)}" y="${above ? 24 : 72}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${col}">${txt}</text>` +
+      `<text x="${X(c)}" y="${above ? 10 : 87}" text-anchor="middle" font-size="12" fill="#4a5a6e" direction="ltr">${pct(c * 100)}</text>`;
     L += mark(x2, 'מדוללת', '#1e78d6', false) + mark(x1, 'מרוכזת', '#1e78d6', false) + mark(xf, 'רצוי', '#e07b00', true);
+    // composition bar
+    const BY = 108, BW = AXW;
+    L += `<text x="${AX0 + BW}" y="${BY - 6}" text-anchor="start" font-size="12.5" font-weight="700" fill="#1e3a5f">הרכב המנה</text>`;
+    if (show) {
+      const f1 = m1 / mf, w1b = BW * f1;
+      L += `<rect x="${AX0}" y="${BY}" width="${BW}" height="22" rx="4" fill="#cfe3f6"/>`;
+      L += `<rect x="${AX0 + BW - w1b}" y="${BY}" width="${w1b}" height="22" rx="4" fill="#1e5aaa"/>`;
+      L += `<text x="${AX0 + BW - 6}" y="${BY + 16}" text-anchor="start" font-size="12" font-weight="700" fill="${f1 > 0.18 ? '#fff' : '#1e3a5f'}">${f1 > 0.18 ? 'מרוכזת ' + fmt(f1 * 100) + '%' : ''}</text>`;
+      L += `<text x="${AX0 + 6}" y="${BY + 16}" text-anchor="end" font-size="12" font-weight="700" fill="#1e3a5f">${1 - f1 > 0.18 ? 'מדוללת ' + fmt((1 - f1) * 100) + '%' : ''}</text>`;
+      if (f1 <= 0.18) L += `<text x="${AX0 + BW - w1b - 4}" y="${BY + 16}" text-anchor="start" font-size="12" font-weight="700" fill="#1e3a5f">מרוכזת ${fmt(f1 * 100)}%</text>`;
+      if (1 - f1 <= 0.18) L += `<text x="${AX0 + BW * (1 - f1) + 4}" y="${BY + 16}" text-anchor="end" font-size="12" font-weight="700" fill="#fff">מדוללת ${fmt((1 - f1) * 100)}%</text>`;
+    } else {
+      L += `<rect x="${AX0}" y="${BY}" width="${BW}" height="22" rx="4" fill="#eef1f5" stroke="#b8c2cf" stroke-dasharray="4 3"/>`;
+      L += `<text x="${AX0 + BW / 2}" y="${BY + 16}" text-anchor="middle" font-size="12" fill="#7d8a9a">${hide ? 'מוסתר' : 'אין ערבוב שנותן את הריכוז הזה'}</text>`;
+    }
     $('#line').innerHTML = L;
 
     // equations and table
@@ -140,6 +162,34 @@
   }
 
   ['V', 'x1', 'x2', 'xf'].forEach(id => $('#' + id).addEventListener('input', render));
+
+  // dragging points on the concentration axis
+  const line = $('#line');
+  let dragKey = null;
+  function toConc(ev) {
+    const pt = line.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(line.getScreenCTM().inverse());
+    return Math.max(0, (p.x - AX0) / AXW * lastHi);
+  }
+  function setSlider(id, c) {
+    const el = $('#' + id), step = +el.step;
+    let v = Math.round(c * 100 / step) * step;
+    v = Math.min(+el.max, Math.max(+el.min, v));
+    el.value = v.toFixed(2);
+  }
+  line.addEventListener('pointerdown', ev => {
+    const c = toConc(ev);
+    const pts = { x2: +$('#x2').value / 100, xf: +$('#xf').value / 100, x1: +$('#x1').value / 100 };
+    dragKey = Object.keys(pts).reduce((a, b) => Math.abs(pts[a] - c) <= Math.abs(pts[b] - c) ? a : b);
+    dragHi = lastHi;
+    line.setPointerCapture(ev.pointerId);
+    line.style.cursor = 'grabbing';
+    setSlider(dragKey, c); render();
+  });
+  line.addEventListener('pointermove', ev => { if (!dragKey) return; setSlider(dragKey, toConc(ev)); render(); });
+  const endDrag = () => { if (!dragKey) return; dragKey = null; dragHi = 0; line.style.cursor = 'grab'; render(); };
+  line.addEventListener('pointerup', endDrag);
+  line.addEventListener('pointercancel', endDrag);
   $('#hide').addEventListener('change', render);
   $('#reset').addEventListener('click', () => { for (const k in DEF) $('#' + k).value = DEF[k]; render(); });
   render();
