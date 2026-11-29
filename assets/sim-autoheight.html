@@ -1,0 +1,9 @@
+<script>
+// Resizes embedded simulations (iframe.mb-sim-frame) to the height they report.
+window.addEventListener('message', function (e) {
+  if (!e.data || typeof e.data.mbSimHeight !== 'number') return;
+  document.querySelectorAll('iframe.mb-sim-frame').forEach(function (f) {
+    if (f.contentWindow === e.source) f.style.height = (e.data.mbSimHeight + 4) + 'px';
+  });
+});
+</script>

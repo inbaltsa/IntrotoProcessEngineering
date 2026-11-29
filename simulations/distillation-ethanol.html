@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>זיקוק אתנול במצב עמיד</title>
+<link rel="stylesheet" href="mb-sim.css">
+<style>
+  .hide-res .resv { filter: blur(6px); user-select: none; }
+  .key { display: flex; gap: 14px; font-size: 0.85rem; color: var(--ink-soft); margin: 6px 4px 0; flex-wrap: wrap; }
+  .key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; margin-left: 5px; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; cursor: pointer; }
+  .chk input { width: 17px; height: 17px; accent-color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="sim" id="app">
+  <h1>עמוד זיקוק רציף במצב עמיד: אתנול ומים</h1>
+  <p class="lead">שנו את נתוני ההזנה ואת הריכוזים בזרמי היציאה. עובי כל חץ פרופורציונלי לספיקה, והפס הצבעוני מראה כמה אתנול וכמה מים יש בכל זרם.</p>
+
+  <div class="toolbar">
+    <button class="btn" id="reset">חזרה לדוגמה מהספר</button>
+    <span class="spacer"></span>
+    <label class="chk"><input type="checkbox" id="hide"> הסתירו את התוצאות (נסו לחשב קודם)</label>
+  </div>
+
+  <div class="row">
+    <div class="diagram" style="flex:1.4 1 380px">
+      <svg id="svg" viewBox="0 0 520 330" role="img" aria-label="תרשים עמוד הזיקוק עם ספיקות"></svg>
+      <div class="key"><span><i style="background:#7b3fb5"></i>אתנול</span><span><i style="background:#8cc4f0"></i>מים</span></div>
+    </div>
+    <div class="panel" style="flex:1 1 250px">
+      <label class="ctl"><span class="lab">ספיקת ההזנה F<output id="oF"></output></span><input type="range" id="F" min="200" max="2000" step="50" value="1000"></label>
+      <label class="ctl"><span class="lab">אתנול בהזנה<output id="oxF"></output></span><input type="range" id="xF" min="1" max="99" step="1" value="40"></label>
+      <label class="ctl"><span class="lab">אתנול בזרם העליון<output id="oxD"></output></span><input type="range" id="xD" min="1" max="99" step="1" value="90"></label>
+      <label class="ctl"><span class="lab">אתנול בזרם התחתון<output id="oxB"></output></span><input type="range" id="xB" min="0" max="99" step="1" value="5"></label>
+      <p class="note">כל האחוזים משקליים.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="eq"><span class="lbl">מאזן כללי:</span> <span id="eqT"></span></div>
+    <div class="eq"><span class="lbl">מאזן על האתנול:</span> <span id="eqE"></span></div>
+    <table class="res" style="margin-top:8px">
+      <tr><th>זרם</th><th>ספיקה (kg/h)</th><th>אתנול (kg/h)</th><th>מים (kg/h)</th></tr>
+      <tr><td>הזנה</td><td id="tF"></td><td id="tFe"></td><td id="tFw"></td></tr>
+      <tr><td>זרם עליון ṁ₁</td><td class="resv" id="tD"></td><td class="resv" id="tDe"></td><td class="resv" id="tDw"></td></tr>
+      <tr><td>זרם תחתון ṁ₂</td><td class="resv" id="tB"></td><td class="resv" id="tBe"></td><td class="resv" id="tBw"></td></tr>
+    </table>
+    <div class="status" id="stat"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const fmt = (v, d = 0) => (Math.abs(v) < 1e-9 ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+  const DEF = { F: 1000, xF: 40, xD: 90, xB: 5 };
+
+  function arrowPath(x1, y1, x2, y2, w, color) {
+    const head = 10 + w * 0.8;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2 - head + 2}" y2="${y2}" stroke="${color}" stroke-width="${w}"/>` +
+      `<polygon points="${x2},${y2} ${x2 - head},${y2 - w / 2 - 6} ${x2 - head},${y2 + w / 2 + 6}" fill="${color}"/>`;
+  }
+  function bar(x, y, w, frac, ok) {
+    if (!ok) return `<rect x="${x}" y="${y}" width="${w}" height="12" rx="3" fill="#eef1f5" stroke="#c62828" stroke-dasharray="4 3"/>`;
+    const e = Math.max(0, Math.min(1, frac)) * w;
+    return `<rect x="${x}" y="${y}" width="${w}" height="12" rx="3" fill="#8cc4f0"/>` +
+      `<rect x="${x}" y="${y}" width="${e}" height="12" rx="3" fill="#7b3fb5"/>`;
+  }
+
+  function render() {
+    const F = +$('#F').value, xF = +$('#xF').value / 100, xD = +$('#xD').value / 100, xB = +$('#xB').value / 100;
+    $('#oF').textContent = fmt(F) + ' kg/h';
+    $('#oxF').textContent = fmt(xF * 100) + '%';
+    $('#oxD').textContent = fmt(xD * 100) + '%';
+    $('#oxB').textContent = fmt(xB * 100) + '%';
+    $('#app').classList.toggle('hide-res', $('#hide').checked);
+
+    let D = NaN, B = NaN, err = '';
+    if (Math.abs(xD - xB) < 1e-9) err = 'same';
+    else { D = F * (xF - xB) / (xD - xB); B = F - D; }
+    const phys = !err && D >= -1e-9 && B >= -1e-9;
+    const hide = $('#hide').checked;
+
+    // diagram
+    const wOf = m => Math.max(2, Math.min(26, 2 + 24 * Math.abs(m) / 2000));
+    let g = '';
+    g += `<rect x="210" y="40" width="80" height="250" rx="36" fill="#f3f7fc" stroke="#1e3a5f" stroke-width="2.5"/>`;
+    for (let i = 0; i < 6; i++) g += `<line x1="222" y1="${85 + i * 34}" x2="278" y2="${85 + i * 34}" stroke="#b8c2cf" stroke-width="2"/>`;
+    g += `<text x="250" y="170" text-anchor="middle" font-size="13" fill="#4a5a6e">עמוד</text><text x="250" y="186" text-anchor="middle" font-size="13" fill="#4a5a6e">זיקוק</text>`;
+    g += arrowPath(14, 165, 208, 165, wOf(F), '#1e78d6');
+    g += `<text x="105" y="${140 - wOf(F) / 2}" text-anchor="middle" font-size="14" font-weight="800" fill="#1e3a5f" direction="ltr">F = ${fmt(F)} kg/h</text>`;
+    g += bar(40, 196, 130, xF, true);
+    g += `<text x="105" y="226" text-anchor="middle" font-size="12" fill="#4a5a6e" direction="ltr">${fmt(xF * 100)}% EtOH</text>`;
+
+    const show = !hide;
+    const colD = phys ? '#e07b00' : '#c62828', colB = phys ? '#e07b00' : '#c62828';
+    // top
+    const wD = err ? 3 : wOf(D);
+    g += `<line x1="250" y1="40" x2="250" y2="24" stroke="${colD}" stroke-width="${wD}"/>`;
+    g += arrowPath(250 - wD / 2, 24, 506, 24, wD, colD);
+    g += `<text x="400" y="${50 + wD / 2}" text-anchor="middle" font-size="14" font-weight="800" fill="${colD}" direction="ltr">ṁ₁ = ${show && !err ? fmt(D) : '?'} kg/h</text>`;
+    g += bar(335, 62 + wD / 2, 130, xD, phys || hide);
+    g += `<text x="400" y="${92 + wD / 2}" text-anchor="middle" font-size="12" fill="#4a5a6e" direction="ltr">${fmt(xD * 100)}% EtOH</text>`;
+    // bottom
+    const wB = err ? 3 : wOf(B);
+    g += `<line x1="250" y1="290" x2="250" y2="306" stroke="${colB}" stroke-width="${wB}"/>`;
+    g += arrowPath(250 - wB / 2, 306, 506, 306, wB, colB);
+    g += `<text x="400" y="${294 - wB / 2}" text-anchor="middle" font-size="14" font-weight="800" fill="${colB}" direction="ltr">ṁ₂ = ${show && !err ? fmt(B) : '?'} kg/h</text>`;
+    g += bar(335, 250 - wB / 2, 130, xB, phys || hide);
+    g += `<text x="400" y="${244 - wB / 2}" text-anchor="middle" font-size="12" fill="#4a5a6e" direction="ltr">${fmt(xB * 100)}% EtOH</text>`;
+    $('#svg').innerHTML = g;
+
+    // equations
+    $('#eqT').textContent = `${fmt(F)} = ṁ₁ + ṁ₂`;
+    $('#eqE').textContent = `${fmt(F)}·${xF.toFixed(2)} = ${xD.toFixed(2)}·ṁ₁ + ${xB.toFixed(2)}·ṁ₂`;
+
+    // table
+    $('#tF').textContent = fmt(F); $('#tFe').textContent = fmt(F * xF); $('#tFw').textContent = fmt(F * (1 - xF));
+    const cells = [['tD', D], ['tDe', D * xD], ['tDw', D * (1 - xD)], ['tB', B], ['tBe', B * xB], ['tBw', B * (1 - xB)]];
+    cells.forEach(([id, v]) => { $('#' + id).textContent = err ? '—' : fmt(v); });
+
+    const stt = $('#stat');
+    if (err) {
+      stt.className = 'status bad';
+      stt.textContent = 'כששני זרמי היציאה באותו ריכוז, לא מתבצעת הפרדה, ושתי המשוואות לא מספיקות כדי לקבוע את הספיקות.';
+    } else if (!phys) {
+      stt.className = 'status bad';
+      stt.textContent = hide
+        ? 'שימו לב: עם הנתונים האלה תתקבל תוצאה לא פיזיקלית. נסו לגלות למה, ואז בטלו את ההסתרה.'
+        : 'בדיקת שפיות נכשלה: יצאה ספיקה שלילית. ריכוז האתנול בהזנה חייב להיות בין הריכוז בזרם התחתון לריכוז בזרם העליון. אחרת אי אפשר לקבל אותו מערבוב של שני הזרמים.';
+    } else if (hide) {
+      stt.className = 'status info';
+      stt.textContent = 'כתבו את שני המאזנים, פתרו, ואז בטלו את ההסתרה כדי לבדוק.';
+    } else {
+      const rec = F * xF > 0 ? 100 * D * xD / (F * xF) : 0;
+      stt.className = 'status ok';
+      stt.textContent = `בדיקת שפיות: שתי הספיקות חיוביות וקטנות מההזנה, ושני המאזנים נסגרים. ${fmt(rec, 0)}% מהאתנול שהוזן יוצא בזרם העליון.`;
+    }
+  }
+
+  ['F', 'xF', 'xD', 'xB'].forEach(id => $('#' + id).addEventListener('input', render));
+  $('#hide').addEventListener('change', render);
+  $('#reset').addEventListener('click', () => { for (const k in DEF) $('#' + k).value = DEF[k]; render(); });
+  render();
+})();
+</script>
+<script src="mb-autoheight.js"></script>
+</body>
+</html>

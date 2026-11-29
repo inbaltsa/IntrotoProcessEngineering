@@ -1,0 +1,117 @@
+/* Shared styles for the chapter 4 mass-balance simulations */
+@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap');
+
+:root {
+  --ink: #1e3a5f;
+  --ink-soft: #4a5a6e;
+  --line: #d7dfe9;
+  --soft: #f3f7fc;
+  --card: #ffffff;
+  --blue: #1e78d6;
+  --orange: #e07b00;
+  --green: #2e8b57;
+  --red: #c62828;
+  --purple: #7b3fb5;
+  --muted: #8a96a6;
+  --in: #1e78d6;
+  --out: #e07b00;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: "Assistant", "Arimo", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.sim {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 12px 14px 16px;
+}
+
+.sim h1 {
+  font-size: 1.25rem;
+  margin: 0 0 2px;
+  font-weight: 800;
+}
+
+.sim .lead {
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.panel {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row > * { flex: 1 1 260px; min-width: 0; }
+
+.diagram {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+}
+.diagram svg { display: block; width: 100%; height: auto; }
+
+/* controls */
+.ctl { display: block; margin: 6px 0 10px; }
+.ctl .lab { display: flex; justify-content: space-between; gap: 8px; font-size: 0.92rem; }
+.ctl output { font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+.ctl input[type=range] { width: 100%; accent-color: var(--blue); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; padding: 6px 12px; font: inherit; font-size: 0.92rem; color: var(--ink); cursor: pointer; }
+.seg button + button { border-inline-start: 1px solid var(--line); }
+.seg button.on { background: var(--ink); color: #fff; }
+
+.btn {
+  font: inherit; font-size: 0.92rem; font-weight: 600;
+  border: 1px solid var(--ink); color: var(--ink); background: #fff;
+  border-radius: 8px; padding: 5px 12px; cursor: pointer;
+}
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #2b4f7c; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.toolbar .spacer { flex: 1; }
+
+.status { border-radius: 8px; padding: 8px 12px; font-weight: 700; margin-top: 8px; }
+.status.ok { background: #e8f5ec; color: #1d6b3f; }
+.status.warn { background: #fff4e0; color: #8a4b00; }
+.status.bad { background: #fdeaea; color: #a11d1d; }
+.status.info { background: #eaf2fb; color: var(--ink); }
+
+.eq {
+  direction: ltr; text-align: center; font-weight: 700;
+  font-variant-numeric: tabular-nums; margin: 4px 0;
+}
+.eq:has(.lbl) { display: flex; flex-direction: row-reverse; justify-content: center; flex-wrap: wrap; gap: 4px 10px; }
+.eq .lbl { direction: rtl; unicode-bidi: isolate; font-weight: 600; color: var(--ink-soft); }
+
+table.res { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.93rem; }
+table.res th, table.res td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: center; }
+table.res th { font-weight: 700; color: var(--ink-soft); }
+table.res td:first-child, table.res th:first-child { text-align: right; }
+
+.hidden-val { color: var(--muted); }
+.note { font-size: 0.88rem; color: var(--ink-soft); margin: 6px 0 0; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+
+svg text { font-family: "Assistant", "Arimo", "Segoe UI", Arial, sans-serif; }
+
+@media (max-width: 560px) {
+  .sim { padding: 8px 6px 12px; }
+  .sim h1 { font-size: 1.1rem; }
+}

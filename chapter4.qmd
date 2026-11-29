@@ -166,6 +166,16 @@ $$\frac{\mathbf{d}\dot{\mathbf{m}}}{\mathbf{dt}} \neq \mathbf{0}$$
 
 ![- מאזן מסה על מערכת/מאזן מסה על יחידה](images/IntroToCHemEng2/media/image47.png){width="6.5in" height="2.192361111111111in"}
 
+**סימולציה: גבולות מערכת.** בחרו על איזה חלק מהתהליך כותבים את המאזן, וראו אילו זרמים חוצים את הגבול ונכנסים למאזן. במצב "תרגול" מסמנים בעצמכם את הזרמים ובודקים.
+
+```{=html}
+<div class="sim-embed">
+  <iframe class="mb-sim-frame" src="simulations/boundaries.html" title="סימולציה: גבולות מערכת" width="100%" height="760" style="border:none;" loading="lazy"></iframe>
+  <p class="sim-open"><a href="simulations/boundaries.html" target="_blank" rel="noopener">פתיחת הסימולציה בחלון נפרד</a></p>
+</div>
+```
+
+
 ### סוגי תהליכים: מנתי, חצי־מנתי ורציף
 
 כשאנחנו מדברים על תהליכים אנחנו מחלקים אותם למספר סוגים. התהליך יכול להיות מנתי, חצי-מנתי או רציף. כמו כן, נוכל לדבר על מערכות במצב עמיד (steady state, STST) או מערכות העוברות שינוי (transient).
@@ -451,6 +461,16 @@ $$\dot{m_{1}} = 410\frac{Kg}{h},\dot{m_{2}} = 590\frac{Kg}{h}$$
 $$1000\frac{Kg_{solution}}{h}*\frac{40KgEtOH}{100Kg_{solution}} = 410\frac{Kg}{h}\frac{90KgEtOH}{100Kg_{solution}} + 590\frac{Kg}{h}\frac{5KgEtOH}{100Kg_{solution}}$$
 :::
 
+**סימולציה: עמוד זיקוק במצב עמיד.** שנו את נתוני ההזנה ואת הריכוזים בזרמי היציאה, ובדקו מתי התוצאה כבר לא פיזיקלית. אפשר גם להסתיר את התוצאות, לפתור לבד ולבדוק.
+
+```{=html}
+<div class="sim-embed">
+  <iframe class="mb-sim-frame" src="simulations/distillation-ethanol.html" title="סימולציה: עמוד זיקוק אתנול ומים" width="100%" height="820" style="border:none;" loading="lazy"></iframe>
+  <p class="sim-open"><a href="simulations/distillation-ethanol.html" target="_blank" rel="noopener">פתיחת הסימולציה בחלון נפרד</a></p>
+</div>
+```
+
+
 ::: {.exercise}
 עמוד זיקוק רציף במצב עמיד מפריד תמיסת **מתנול-מים**. ההזנה היא $1000\ \frac{kg}{h}$ בריכוז 40% מתנול (משקלי). ריכוז המתנול בתוצר העליון הוא 90%, ובזרם התחתון 10%. חשבו את ספיקות שני זרמי היציאה: התוצר העליון $\dot{m}_D$ והזרם התחתון $\dot{m}_B$. (כל האחוזים משקליים.)
 
@@ -526,6 +546,16 @@ $$m_{2} = 1000kg - 90kg = 910kg$$
 צריך יותר מהתמיסה השנייה כי הריכוז יותר קרוב לריכוז של התמיסה השנייה.\
 אם רוצים להיות בטוחים שלא היתה טעות חישוב, ניתן לעשות את החישוב פעם שנייה אך עם הצבה הפוכה $0.05\left( 1000 - m_{2} \right) + 0.005m_{2} = 9kg$
 :::
+
+**סימולציה: ערבוב מנתי.** שנו את ריכוזי התמיסות ואת הריכוז הרצוי, וראו איך משתנות הכמויות הנדרשות מכל תמיסה.
+
+```{=html}
+<div class="sim-embed">
+  <iframe class="mb-sim-frame" src="simulations/mixing-saline.html" title="סימולציה: ערבוב מנתי של תמיסת מלח" width="100%" height="900" style="border:none;" loading="lazy"></iframe>
+  <p class="sim-open"><a href="simulations/mixing-saline.html" target="_blank" rel="noopener">פתיחת הסימולציה בחלון נפרד</a></p>
+</div>
+```
+
 
 ::: {.exercise}
 במפעל מזון מכינים מנה (Batch) של $500\ kg$ סירופ סוכר בריכוז 12% (משקלי). לרשותכם שני מקורות: סירופ מרוכז בריכוז 30% וסירופ מדולל בריכוז 5%. כמה קילוגרמים של כל אחד מהסירופים יש לערבב כדי לקבל את המנה המבוקשת?
@@ -752,6 +782,16 @@ $$N_{DOF} = N_{unknowns} - N_{equations} = 3 - 3$$
 
 כאן לדוגמא במקום להגדיר את הרכב המים בזרם העליון כמשתנה נפרד היינו יכולים להגדיר אותו מראש (כבר בתרשים) כ-$x_{water} = 1 - x_{acetone}$. במקרה זה היינו אומרים שיש לנו רק שני נעלמים (הרכב האצטון בזרם העליון ומסת ספיקת השפכים) ושתי משוואות בלתי תלויות (מאזני מסה הנובעים משני רכיבים המרכיבים את המערכת)
 :::
+
+**סימולציה: ניתוח דרגות חופש.** סמנו אילו נתונים ידועים בדוגמת מיחזור האצטון, וראו מתי המערכת תת-מוגדרת, מוגדרת היטב או מוגדרת-יתר. נסו גם להזיז את קריאת מד הזרימה: מה קורה לטוהר האצטון כשהקריאה יורדת?
+
+```{=html}
+<div class="sim-embed">
+  <iframe class="mb-sim-frame" src="simulations/dof-acetone.html" title="סימולציה: ניתוח דרגות חופש במיחזור אצטון" width="100%" height="980" style="border:none;" loading="lazy"></iframe>
+  <p class="sim-open"><a href="simulations/dof-acetone.html" target="_blank" rel="noopener">פתיחת הסימולציה בחלון נפרד</a></p>
+</div>
+```
+
 
 ::: {.exercise}
 מפריד במצב עמיד מוזן בזרם של **שני רכיבים** (A ו-B) בספיקה ידועה ובהרכב ידוע. מהמפריד יוצאים שני זרמים — עליון ותחתון.

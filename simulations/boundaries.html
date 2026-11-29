@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>גבולות מערכת</title>
+<link rel="stylesheet" href="mb-sim.css">
+<style>
+  .unit { cursor: pointer; }
+  .unit rect { transition: fill .15s; }
+  .unit:hover rect { fill: #eaf2fb; }
+  .stream-hit { cursor: default; }
+  .quiz .stream-hit { cursor: pointer; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--ink-soft); margin: 6px 4px 0; }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 4px solid; vertical-align: middle; margin-left: 5px; }
+  .crossing { margin: 4px 0 0; font-size: 0.95rem; }
+  .crossing b { font-weight: 800; }
+  .qtext { font-weight: 700; margin: 0 0 6px; }
+  .score { font-weight: 800; }
+  #quizBox { display: none; }
+  .quiz #quizBox { display: block; }
+  .quiz #exploreBox { display: none; }
+  .yn { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="sim" id="app">
+  <h1>גבולות מערכת: על מה כותבים את המאזן?</h1>
+  <p class="lead">תהליך של שלוש יחידות: ערבוב, תגובה והפרדה, עם תחזיר של מגיבים שלא הגיבו. רק זרמים שחוצים את הגבול נכנסים למאזן.</p>
+
+  <div class="toolbar">
+    <div class="seg" id="modeSeg">
+      <button data-m="explore" class="on">חקירה</button>
+      <button data-m="quiz">תרגול</button>
+    </div>
+    <span class="spacer"></span>
+    <div class="seg" id="balSeg">
+      <button data-b="total" class="on">מאזן על כלל החומר</button>
+      <button data-b="comp">מאזן על המגיב A</button>
+    </div>
+  </div>
+
+  <div class="diagram"><svg id="svg" viewBox="0 0 760 296" role="img" aria-label="תרשים זרימה עם גבול מערכת"></svg></div>
+  <div class="legend">
+    <span><i style="border-color:var(--in)"></i>נכנס דרך הגבול</span>
+    <span><i style="border-color:var(--out)"></i>יוצא דרך הגבול</span>
+    <span><i style="border-color:#b8c2cf"></i>לא חוצה את הגבול</span>
+  </div>
+
+  <div id="exploreBox" class="panel" style="margin-top:10px">
+    <div class="toolbar" style="margin-bottom:6px">
+      <span>בחירה מהירה:</span>
+      <div class="seg" id="preSeg"></div>
+    </div>
+    <p class="note" style="margin:0 0 6px">אפשר גם ללחוץ על יחידה כדי להכניס או להוציא אותה מהמערכת.</p>
+    <div class="crossing" id="crossTxt"></div>
+    <div class="eq" id="eqGen"></div>
+    <p class="note" id="eqNote" style="text-align:center;margin:0"></p>
+    <div class="eq" id="eqSys"></div>
+    <div class="status info" id="stat"></div>
+  </div>
+
+  <div id="quizBox" class="panel" style="margin-top:10px">
+    <p class="qtext">לחצו על כל זרם שחוצה את הגבול המסומן: לחיצה אחת = נכנס, שתיים = יוצא, שלוש = ביטול.</p>
+    <div class="yn" id="ynBox">במאזן על המגיב A, האם יופיע איבר צריכה (C)?
+      <div class="seg" id="ynSeg"><button data-y="1">כן</button><button data-y="0">לא</button></div>
+    </div>
+    <div class="toolbar" style="margin-top:10px;margin-bottom:0">
+      <button class="btn primary" id="qCheck">בדיקה</button>
+      <button class="btn" id="qNext">גבול חדש</button>
+      <span class="spacer"></span>
+      <span>ניקוד: <span class="score" id="qScore">0 / 0</span></span>
+    </div>
+    <div class="status" id="qFb" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // three units in a row
+  const U = [
+    { id: 0, he: 'ערבוב', en: 'Mixing', x: 165 },
+    { id: 1, he: 'תגובה', en: 'Reaction', x: 330 },
+    { id: 2, he: 'הפרדה', en: 'Separation', x: 495 }
+  ];
+  const UW = 120, UY = 112, UH = 68;
+
+  // streams: from/to = unit id or 'env'
+  const S = [
+    { k: 'F', he: 'חומרי גלם', from: 'env', to: 0, pts: [[18, 146], [163, 146]], lx: 80, ly: 132, hy: 172 },
+    { k: 'S₁', he: '', from: 0, to: 1, pts: [[287, 146], [328, 146]], lx: 307, ly: 128 },
+    { k: 'S₂', he: '', from: 1, to: 2, pts: [[452, 146], [493, 146]], lx: 472, ly: 128 },
+    { k: 'P', he: 'מוצרים', from: 2, to: 'env', pts: [[617, 136], [742, 136]], lx: 690, ly: 122, hy: 162 },
+    { k: 'W', he: 'פסולת', from: 2, to: 'env', pts: [[585, 182], [585, 258], [742, 258]], lx: 690, ly: 248, hy: 278 },
+    { k: 'R', he: 'תחזיר (מגיבים שלא הגיבו)', from: 2, to: 0, pts: [[525, 110], [525, 52], [225, 52], [225, 110]], lx: 375, ly: 44, hy: 74 }
+  ];
+
+  const PRE = [
+    { n: 'מערכת כוללת', sel: [0, 1, 2] },
+    { n: 'ערבוב', sel: [0] },
+    { n: 'תגובה', sel: [1] },
+    { n: 'הפרדה', sel: [2] },
+    { n: 'ערבוב + תגובה', sel: [0, 1] },
+    { n: 'תגובה + הפרדה', sel: [1, 2] }
+  ];
+
+  let mode = 'explore', bal = 'total';
+  let sel = new Set([0, 1, 2]);
+  let quiz = { sel: null, marks: {}, yn: null, done: false, right: 0, total: 0, last: -1 };
+
+  const inside = (end, set) => end !== 'env' && set.has(end);
+  function classify(st, set) {
+    const a = inside(st.from, set), b = inside(st.to, set);
+    if (!a && b) return 'in';
+    if (a && !b) return 'out';
+    if (a && b) return 'internal';
+    return 'outside';
+  }
+  const contiguous = set => {
+    const a = [...set].sort();
+    return a.length > 0 && a[a.length - 1] - a[0] === a.length - 1;
+  };
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  const COL = { in: 'var(--in)', out: 'var(--out)', internal: '#b8c2cf', outside: '#b8c2cf', none: '#7d8a9a' };
+  const MARK = { in: '#1e78d6', out: '#e07b00', internal: '#b8c2cf', outside: '#b8c2cf', none: '#7d8a9a' };
+
+  function draw() {
+    const svg = $('#svg');
+    svg.innerHTML = '';
+    const defs = el('defs', {}, svg);
+    for (const k in MARK) {
+      const m = el('marker', { id: 'ah-' + k, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 13, markerHeight: 13, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, defs);
+      el('path', { d: 'M0,0 L10,5 L0,10 z', fill: MARK[k] }, m);
+    }
+
+    const set = mode === 'quiz' ? quiz.sel : sel;
+    const valid = contiguous(set);
+
+    // boundary
+    if (valid) {
+      const a = [...set].sort();
+      const x1 = U[a[0]].x - 16, x2 = U[a[a.length - 1]].x + UW + 16;
+      const enclosesR = set.has(0) && set.has(2);
+      const y1 = enclosesR ? 18 : UY - 18, y2 = UY + UH + 26;
+      el('rect', { x: x1, y: y1, width: x2 - x1, height: y2 - y1, rx: 14, fill: 'rgba(30,120,214,0.05)', stroke: '#1e3a5f', 'stroke-width': 2.5, 'stroke-dasharray': '9 6' }, svg);
+      const t = el('text', { x: x1 + 8, y: y2 + 16, 'text-anchor': 'start', 'font-size': 13, fill: '#1e3a5f', 'font-weight': 700 }, svg);
+      t.textContent = 'גבול המערכת';
+    }
+
+    // streams
+    S.forEach(st => {
+      let cls = valid ? classify(st, set) : 'none';
+      let color = COL[cls], w = (cls === 'in' || cls === 'out') ? 5 : 2.5, dash = cls === 'outside' ? '5 5' : '';
+      let mk = cls;
+      if (mode === 'quiz') {
+        const m = quiz.marks[st.k];
+        if (quiz.done) {
+          const truth = classify(st, set);
+          const truthX = (truth === 'in' || truth === 'out') ? truth : null;
+          if ((m || null) === truthX) { color = truthX ? COL[truthX] : '#b8c2cf'; mk = truthX || 'internal'; w = truthX ? 5 : 2.5; dash = ''; }
+          else { color = '#c62828'; mk = 'none'; w = 5; dash = '4 4'; }
+        } else {
+          color = m ? COL[m] : '#7d8a9a'; mk = m || 'none'; w = m ? 5 : 2.5; dash = '';
+        }
+      }
+      const d = 'M' + st.pts.map(p => p.join(',')).join(' L');
+      el('path', { d, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-dasharray': dash, 'stroke-linejoin': 'round', 'marker-end': 'url(#ah-' + (mk in MARK ? mk : 'none') + ')' }, svg);
+      const hit = el('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 22, class: 'stream-hit' }, svg);
+      hit.addEventListener('click', () => onStream(st.k));
+      const lab = el('text', { x: st.lx, y: st.ly, 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 800, fill: (cls === 'in' || cls === 'out') && mode === 'explore' ? MARK[cls] : '#1e3a5f' }, svg);
+      lab.textContent = st.k;
+      if (st.he) {
+        const t2 = el('text', { x: st.lx, y: st.hy, 'text-anchor': 'middle', 'font-size': 12.5, fill: '#4a5a6e' }, svg);
+        t2.textContent = st.he;
+      }
+    });
+
+    // units (drawn last so they sit on top of stream ends)
+    U.forEach(u => {
+      const g = el('g', { class: 'unit', tabindex: 0, role: 'button', 'aria-label': u.he }, svg);
+      const on = set.has(u.id);
+      el('rect', { x: u.x, y: UY, width: UW, height: UH, rx: 10, fill: on ? '#ffffff' : '#f1f3f6', stroke: on ? '#1e3a5f' : '#9aa6b5', 'stroke-width': on ? 2.5 : 1.5 }, g);
+      const t = el('text', { x: u.x + UW / 2, y: UY + 32, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: on ? '#1e3a5f' : '#7d8a9a' }, g);
+      t.textContent = u.he;
+      const t2 = el('text', { x: u.x + UW / 2, y: UY + 52, 'text-anchor': 'middle', 'font-size': 12.5, fill: '#7d8a9a' }, g);
+      t2.textContent = u.en;
+      if (u.id === 1) {
+        const t3 = el('text', { x: u.x + UW / 2, y: UY + UH + 16, 'text-anchor': 'middle', 'font-size': 12, fill: '#7b3fb5' }, svg);
+        t3.textContent = 'כאן A נצרך';
+      }
+      const toggle = () => { if (mode !== 'explore') return; sel.has(u.id) ? sel.delete(u.id) : sel.add(u.id); clearPre(); render(); };
+      g.addEventListener('click', toggle);
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+  }
+
+  function explainText() {
+    if (!contiguous(sel)) {
+      $('#crossTxt').innerHTML = '';
+      $('#eqGen').textContent = '';
+      $('#eqSys').textContent = '';
+      $('#eqNote').textContent = '';
+      const st = $('#stat');
+      st.className = 'status warn';
+      st.textContent = sel.size === 0 ? 'בחרו לפחות יחידה אחת.' : 'בחרו יחידות סמוכות (בתרשים הזה, ערבוב והפרדה בלי התגובה שביניהן אינם מערכת אחת רציפה).';
+      return;
+    }
+    const ins = S.filter(s => classify(s, sel) === 'in').map(s => s.k);
+    const outs = S.filter(s => classify(s, sel) === 'out').map(s => s.k);
+    const internal = S.filter(s => classify(s, sel) === 'internal').map(s => s.k);
+    const hasR = sel.has(1);
+    $('#crossTxt').innerHTML = 'נכנסים: <b>' + (ins.join(', ') || 'אין') + '</b> · יוצאים: <b>' + (outs.join(', ') || 'אין') + '</b>' +
+      (internal.length ? ' · זרמים פנימיים (לא במאזן): <b>' + internal.join(', ') + '</b>' : '');
+
+    const st = $('#stat');
+    if (bal === 'total') {
+      $('#eqGen').innerHTML = 'In − Out + G − C = 0';
+      $('#eqNote').textContent = 'מצב עמיד, מאזן על כלל החומר: אין יצירה או צריכה של מסה, ולכן G = C = 0.';
+      $('#eqSys').textContent = ins.join(' + ') + '  =  ' + outs.join(' + ');
+      st.className = 'status info';
+      st.textContent = hasR
+        ? 'גם כשיש תגובה בתוך המערכת, המסה הכוללת נשמרת: במאזן על כלל החומר אין איבר יצירה או צריכה.'
+        : 'אין תגובה בתוך הגבול, ולכן מה שנכנס הוא מה שיוצא.';
+    } else {
+      const sub = k => 'ṁA,' + k;
+      $('#eqGen').innerHTML = 'In − Out + G − C = 0';
+      $('#eqNote').textContent = 'מצב עמיד, מאזן על המגיב A:';
+      $('#eqSys').textContent = ins.map(sub).join(' + ') + (hasR ? '  −  C' : '') + '  =  ' + outs.map(sub).join(' + ');
+      st.className = hasR ? 'status warn' : 'status info';
+      st.textContent = hasR
+        ? 'הריאקטור בתוך הגבול, ולכן במאזן על A מופיע איבר צריכה C: חלק מ-A נעלם בתגובה.'
+        : 'הריאקטור מחוץ לגבול, ולכן במאזן על A אין איבר צריכה, כמו במאזן על כלל החומר.';
+    }
+  }
+
+  // presets
+  $('#preSeg').innerHTML = PRE.map((p, i) => '<button data-i="' + i + '">' + p.n + '</button>').join('');
+  function clearPre() { document.querySelectorAll('#preSeg button').forEach(b => b.classList.remove('on')); }
+  document.querySelectorAll('#preSeg button').forEach(b => b.addEventListener('click', () => {
+    sel = new Set(PRE[+b.dataset.i].sel); clearPre(); b.classList.add('on'); render();
+  }));
+
+  // quiz
+  function newQuiz() {
+    let i;
+    do { i = Math.floor(Math.random() * PRE.length); } while (i === quiz.last);
+    quiz.last = i;
+    quiz.sel = new Set(PRE[i].sel); quiz.marks = {}; quiz.yn = null; quiz.done = false;
+    document.querySelectorAll('#ynSeg button').forEach(b => b.classList.remove('on'));
+    $('#qFb').style.display = 'none';
+    render();
+  }
+  function onStream(k) {
+    if (mode !== 'quiz' || quiz.done) return;
+    const order = [undefined, 'in', 'out'];
+    const cur = order.indexOf(quiz.marks[k]);
+    quiz.marks[k] = order[(cur + 1) % 3];
+    render();
+  }
+  document.querySelectorAll('#ynSeg button').forEach(b => b.addEventListener('click', () => {
+    if (quiz.done) return;
+    quiz.yn = b.dataset.y;
+    document.querySelectorAll('#ynSeg button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  $('#qCheck').addEventListener('click', () => {
+    if (quiz.done) return;
+    let wrong = [];
+    S.forEach(st => {
+      const t = classify(st, quiz.sel);
+      const truth = (t === 'in' || t === 'out') ? t : undefined;
+      if (quiz.marks[st.k] !== truth) wrong.push(st.k);
+    });
+    const ynTruth = quiz.sel.has(1) ? '1' : '0';
+    const ynOk = quiz.yn === ynTruth;
+    quiz.done = true; quiz.total++;
+    const ok = wrong.length === 0 && ynOk;
+    if (ok) quiz.right++;
+    $('#qScore').textContent = quiz.right + ' / ' + quiz.total;
+    const fb = $('#qFb');
+    fb.style.display = 'block';
+    const ins = S.filter(s => classify(s, quiz.sel) === 'in').map(s => s.k).join(', ') || 'אין';
+    const outs = S.filter(s => classify(s, quiz.sel) === 'out').map(s => s.k).join(', ') || 'אין';
+    let msg = ok ? 'מצוין! ' : '';
+    if (wrong.length) msg += 'יש לבדוק שוב את הזרמים המסומנים באדום: ' + wrong.join(', ') + '. ';
+    if (quiz.yn === null) msg += 'לא נבחרה תשובה לשאלת איבר הצריכה. ';
+    else if (!ynOk) msg += quiz.sel.has(1) ? 'הריאקטור בתוך הגבול, ולכן יש איבר צריכה. ' : 'הריאקטור מחוץ לגבול, ולכן אין איבר צריכה. ';
+    msg += 'נכנסים: ' + ins + ' · יוצאים: ' + outs + '.';
+    fb.className = 'status ' + (ok ? 'ok' : 'bad');
+    fb.textContent = msg;
+    render();
+  });
+  $('#qNext').addEventListener('click', newQuiz);
+
+  // mode & balance switches
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.m;
+    document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === b));
+    $('#app').classList.toggle('quiz', mode === 'quiz');
+    $('#balSeg').style.visibility = mode === 'quiz' ? 'hidden' : 'visible';
+    if (mode === 'quiz' && !quiz.sel) newQuiz(); else render();
+  }));
+  document.querySelectorAll('#balSeg button').forEach(b => b.addEventListener('click', () => {
+    bal = b.dataset.b;
+    document.querySelectorAll('#balSeg button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  }));
+
+  function render() { draw(); if (mode === 'explore') explainText(); }
+  document.querySelector('#preSeg button').classList.add('on');
+  render();
+})();
+</script>
+<script src="mb-autoheight.js"></script>
+</body>
+</html>

@@ -1,5 +1,8 @@
 project:
   type: book
+  resources:
+    - simulations/*.css
+    - simulations/*.js
 
 book:
   title: מבוא להנדסת תהליכים
@@ -42,6 +45,7 @@ format:
       - assets/tracking.html
       - assets/live-exercise.html
       - assets/report-error.html
+      - assets/sim-autoheight.html
 
 #  pdf:
 #    pdf-engine: xelatex         # חשוב לעברית
