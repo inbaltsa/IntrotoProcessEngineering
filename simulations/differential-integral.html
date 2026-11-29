@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מאזן דיפרנציאלי ואינטגרלי</title>
+<link rel="stylesheet" href="mb-sim.css">
+<style>
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .card h3 { margin: 0 0 2px; font-size: 1rem; }
+  .card .what { margin: 0 0 6px; font-size: 0.88rem; color: var(--ink-soft); }
+  .card .eq { font-size: 1.02rem; }
+  .card.diff { border-top: 4px solid var(--purple); }
+  .card.int { border-top: 4px solid var(--green); }
+  .tline { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .tline input { flex: 1; accent-color: var(--ink); }
+  .tline output { font-weight: 800; min-width: 74px; text-align: center; direction: ltr; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chart-title { font-size: 0.9rem; font-weight: 700; margin: 2px 4px 0; }
+  @media (max-width: 460px) { .charts { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="sim">
+  <h1>מאזן דיפרנציאלי ומאזן אינטגרלי</h1>
+  <p class="lead">למיכל נכנס זרם מים ויוצא ממנו זרם אחר. הפעילו, שנו את הספיקות גם תוך כדי ריצה, ואחר כך הזיזו את סמן הזמן כדי לבחון כל רגע.</p>
+
+  <div class="row">
+    <div class="diagram" style="flex:1 1 230px"><svg id="tank" viewBox="0 0 300 250" role="img" aria-label="מיכל עם זרם נכנס וזרם יוצא"></svg></div>
+    <div class="panel" style="flex:1.2 1 260px">
+      <label class="ctl"><span class="lab"><span>ספיקה נכנסת <span class="ltr">ṁin</span></span><output id="oIn"></output></span><input type="range" id="rin" min="0" max="40" step="1" value="25"></label>
+      <label class="ctl"><span class="lab"><span>ספיקה יוצאת <span class="ltr">ṁout</span></span><output id="oOut"></output></span><input type="range" id="rout" min="0" max="40" step="1" value="15"></label>
+      <div class="toolbar" style="margin:4px 0 0">
+        <button class="btn primary" id="play">▶ הפעלה</button>
+        <button class="btn" id="reset">↺ איפוס</button>
+        <span class="spacer"></span>
+        <div class="seg" id="speedSeg"><button data-s="1" class="on">רגיל</button><button data-s="3">מהיר</button></div>
+      </div>
+      <p class="note">בתחילת התהליך יש במיכל 200 kg מים. ציר הזמן: 0 עד 60 דקות.</p>
+    </div>
+  </div>
+
+  <div class="charts" style="margin-top:10px">
+    <div class="diagram"><p class="chart-title">ספיקות לאורך הזמן (kg/min) <span style="color:#1e78d6">■ <span class="ltr">ṁin</span></span> <span style="color:#e07b00">■ <span class="ltr">ṁout</span></span></p><svg id="cRate" viewBox="0 0 360 200"></svg></div>
+    <div class="diagram"><p class="chart-title">מסת המים במיכל (kg)</p><svg id="cMass" viewBox="0 0 360 200"></svg></div>
+  </div>
+
+  <div class="tline">
+    <span>סמן זמן</span>
+    <input type="range" id="cursor" min="0" max="0" step="0.5" value="0" aria-label="סמן זמן">
+    <output id="oT">t = 0 min</output>
+  </div>
+
+  <div class="cards">
+    <div class="card diff">
+      <h3>מאזן דיפרנציאלי: מה קורה ברגע t?</h3>
+      <p class="what">כל איבר הוא קצב (kg/min). בגרף המסה זה השיפוע של הקו בנקודה (הקו הסגול).</p>
+      <div class="eq" id="eqD"></div>
+    </div>
+    <div class="card int">
+      <h3>מאזן אינטגרלי: מה השתנה בין 0 ל-t?</h3>
+      <p class="what">כל איבר הוא כמות (kg). בגרף הספיקות זה השטח בין שני הקווים (השטח הירוק).</p>
+      <div class="eq" id="eqI"></div>
+    </div>
+  </div>
+  <div class="status" id="stat"></div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const fmt = (v, d = 0) => (Math.abs(v) < 1e-9 ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+  const DT = 0.5, TMAX = 60, M0 = 200, CAP = 1000;
+  let rin = [], rout = [], mass = [M0], running = false, speed = 1, acc = 0, lastTs = 0, cursorFollow = true;
+
+  // chart geometry
+  const CX0 = 40, CX1 = 350, CY0 = 175, CY1 = 12;
+  const xOf = t => CX0 + (CX1 - CX0) * t / TMAX;
+
+  function axes(ymax, ticks) {
+    let g = `<line x1="${CX0}" y1="${CY0}" x2="${CX1}" y2="${CY0}" stroke="#9aa6b5"/><line x1="${CX0}" y1="${CY0}" x2="${CX0}" y2="${CY1}" stroke="#9aa6b5"/>`;
+    ticks.forEach(v => {
+      const y = CY0 - (CY0 - CY1) * v / ymax;
+      g += `<line x1="${CX0}" y1="${y}" x2="${CX1}" y2="${y}" stroke="#eef1f5"/><text x="${CX0 - 5}" y="${y + 4}" text-anchor="end" font-size="10" fill="#7d8a9a" direction="ltr">${v}</text>`;
+    });
+    [0, 15, 30, 45, 60].forEach(t => {
+      g += `<text x="${xOf(t)}" y="${CY0 + 14}" text-anchor="middle" font-size="10" fill="#7d8a9a">${t}</text>`;
+    });
+    g += `<text x="${CX1}" y="${CY0 + 24}" text-anchor="start" font-size="10" fill="#7d8a9a">זמן (דקות)</text>`;
+    return g;
+  }
+  const poly = (arr, yOf, t0) => arr.map((v, i) => `${xOf((t0 || 0) + i * DT)},${yOf(v)}`).join(' ');
+
+  function drawTank(M, a, b) {
+    const f = Math.max(0, Math.min(1, M / CAP));
+    const top = 40, bot = 215, x = 90, w = 120;
+    const lvl = bot - (bot - top) * f;
+    let g = `<rect x="${x}" y="${top}" width="${w}" height="${bot - top}" rx="10" fill="#fff" stroke="#1e3a5f" stroke-width="2.5"/>`;
+    g += `<rect x="${x + 3}" y="${lvl}" width="${w - 6}" height="${bot - lvl - 3}" rx="7" fill="#8cc4f0"/>`;
+    g += `<text x="${x + w / 2}" y="${Math.min(lvl - 8, 200)}" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a5f" direction="ltr">${fmt(M)} kg</text>`;
+    const wi = 2 + a / 4, wo = 2 + b / 4;
+    if (a > 0) g += `<line x1="10" y1="60" x2="${x - 12}" y2="60" stroke="#1e78d6" stroke-width="${wi}"/><polygon points="${x - 2},60 ${x - 14},${54 - wi / 3} ${x - 14},${66 + wi / 3}" fill="#1e78d6"/>`;
+    g += `<text x="45" y="${48 - wi / 2}" text-anchor="middle" font-size="13" font-weight="700" fill="#1e78d6" direction="ltr">ṁin = ${a}</text>`;
+    if (b > 0) g += `<line x1="${x + w}" y1="200" x2="${290 - 12}" y2="200" stroke="#e07b00" stroke-width="${wo}"/><polygon points="290,200 278,${194 - wo / 3} 278,${206 + wo / 3}" fill="#e07b00"/>`;
+    g += `<text x="255" y="${188 - wo / 2}" text-anchor="middle" font-size="13" font-weight="700" fill="#e07b00" direction="ltr">ṁout = ${b}</text>`;
+    $('#tank').innerHTML = g;
+  }
+
+  function draw() {
+    const n = rin.length; // number of completed steps
+    const tc = +$('#cursor').value;
+    const k = Math.round(tc / DT);
+    const a = +$('#rin').value, b = +$('#rout').value;
+    $('#oIn').textContent = a + ' kg/min'; $('#oOut').textContent = b + ' kg/min';
+    $('#oT').textContent = 't = ' + fmt(tc, 1).replace(/\.0$/, '') + ' min';
+
+    // rates chart with shaded accumulation area up to cursor
+    const RMAX = 40, yR = v => CY0 - (CY0 - CY1) * v / RMAX;
+    let g = axes(RMAX, [0, 10, 20, 30, 40]);
+    if (n > 0) {
+      const kk = Math.min(k, n);
+      if (kk > 0) {
+        // area between curves (step-wise), split into positive/negative
+        for (let i = 0; i < kk; i++) {
+          const x0 = xOf(i * DT), x1 = xOf((i + 1) * DT), hi = Math.max(rin[i], rout[i]), lo = Math.min(rin[i], rout[i]);
+          if (hi === lo) continue;
+          const col = rin[i] > rout[i] ? 'rgba(46,139,87,0.28)' : 'rgba(198,40,40,0.22)';
+          g += `<rect x="${x0}" y="${yR(hi)}" width="${x1 - x0 + 0.3}" height="${yR(lo) - yR(hi)}" fill="${col}"/>`;
+        }
+      }
+      const stepPts = arr => arr.map((v, i) => `${xOf(i * DT)},${yR(v)} ${xOf((i + 1) * DT)},${yR(v)}`).join(' ');
+      g += `<polyline points="${stepPts(rin)}" fill="none" stroke="#1e78d6" stroke-width="2.5"/>`;
+      g += `<polyline points="${stepPts(rout)}" fill="none" stroke="#e07b00" stroke-width="2.5"/>`;
+    }
+    g += `<line x1="${xOf(tc)}" y1="${CY1}" x2="${xOf(tc)}" y2="${CY0}" stroke="#1e3a5f" stroke-dasharray="4 3"/>`;
+    $('#cRate').innerHTML = g;
+
+    // mass chart with tangent at cursor and bracket for change
+    const MMAX = CAP, yM = v => CY0 - (CY0 - CY1) * v / MMAX;
+    let h = axes(MMAX, [0, 250, 500, 750, 1000]);
+    h += `<polyline points="${poly(mass, yM)}" fill="none" stroke="#1e3a5f" stroke-width="2.5"/>`;
+    const kk = Math.min(k, n);
+    const Mc = mass[kk];
+    const slope = kk < n ? rin[kk] - rout[kk] : (kk > 0 ? rin[kk - 1] - rout[kk - 1] : a - b);
+    // tangent line ±7 min
+    const t1 = Math.max(0, tc - 7), t2 = Math.min(TMAX, tc + 7);
+    h += `<line x1="${xOf(t1)}" y1="${yM(Mc + slope * (t1 - tc))}" x2="${xOf(t2)}" y2="${yM(Mc + slope * (t2 - tc))}" stroke="#7b3fb5" stroke-width="3"/>`;
+    // bracket M0 -> Mc
+    if (kk > 0) {
+      h += `<line x1="${xOf(0)}" y1="${yM(M0)}" x2="${xOf(tc)}" y2="${yM(M0)}" stroke="#2e8b57" stroke-dasharray="4 3"/>`;
+      h += `<line x1="${xOf(tc) + 6}" y1="${yM(M0)}" x2="${xOf(tc) + 6}" y2="${yM(Mc)}" stroke="#2e8b57" stroke-width="3"/>`;
+    }
+    h += `<circle cx="${xOf(tc)}" cy="${yM(Mc)}" r="5" fill="#7b3fb5"/>`;
+    h += `<line x1="${xOf(tc)}" y1="${CY1}" x2="${xOf(tc)}" y2="${CY0}" stroke="#1e3a5f" stroke-dasharray="4 3"/>`;
+    $('#cMass').innerHTML = h;
+
+    // tank shows state at cursor (or live)
+    const aC = kk < n ? rin[kk] : a, bC = kk < n ? rout[kk] : b;
+    drawTank(Mc, aC, bC);
+
+    // equations
+    const dM = Mc - M0;
+    let sumIn = 0, sumOut = 0;
+    for (let i = 0; i < kk; i++) { sumIn += rin[i] * DT; sumOut += rout[i] * DT; }
+    $('#eqD').innerHTML = `dM/dt = ṁin − ṁout = ${aC} − ${bC} = <b style="color:#7b3fb5">${fmt(aC - bC)}</b> kg/min`;
+    $('#eqI').innerHTML = `ΔM = m<sub>in</sub> − m<sub>out</sub> = ${fmt(sumIn)} − ${fmt(sumOut)} = <b style="color:#2e8b57">${fmt(dM)}</b> kg`;
+
+    const st = $('#stat');
+    if (n === 0) { st.className = 'status info'; st.textContent = 'לחצו על "הפעלה". אפשר לשנות את הספיקות גם תוך כדי ריצה.'; }
+    else if (mass[n] <= 0.01 && running === false && n < TMAX / DT) { st.className = 'status warn'; st.textContent = 'המיכל התרוקן, והריצה נעצרה.'; }
+    else if (mass[n] >= CAP - 0.01 && running === false && n < TMAX / DT) { st.className = 'status warn'; st.textContent = 'המיכל התמלא, והריצה נעצרה.'; }
+    else {
+      st.className = 'status info';
+      st.textContent = aC === bC
+        ? `ברגע הזה ṁin = ṁout, ולכן dM/dt = 0: המסה לא משתנה ברגע הזה. ובכל זאת ΔM = ${fmt(dM)} kg, כי המאזן האינטגרלי סוכם את כל מה שקרה מ-0 עד t.`
+        : 'המאזן הדיפרנציאלי מתאר רק את הרגע t (שיפוע), והאינטגרלי סוכם את כל מה שקרה מתחילת התהליך (שטח). שני המאזנים מתארים את אותו מיכל.';
+    }
+  }
+
+  function step() {
+    const n = rin.length;
+    if (n >= TMAX / DT) { stop(); return; }
+    const a = +$('#rin').value, b = +$('#rout').value;
+    const M = mass[n];
+    let next = M + (a - b) * DT;
+    rin.push(a); rout.push(b);
+    if (next <= 0) { next = 0; mass.push(next); stop(); return; }
+    if (next >= CAP) { next = CAP; mass.push(next); stop(); return; }
+    mass.push(next);
+  }
+  function syncCursor() {
+    const c = $('#cursor');
+    c.max = rin.length * DT;
+    if (cursorFollow) c.value = c.max;
+  }
+  function loop(ts) {
+    if (!running) return;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+    acc += dt * 6 * speed; // ~3 sim-minutes per second at normal speed
+    while (acc >= DT && running) { acc -= DT; step(); }
+    syncCursor(); draw();
+    if (running) requestAnimationFrame(loop);
+  }
+  function stop() { running = false; $('#play').textContent = rin.length >= TMAX / DT ? '✓ הסתיים' : '▶ המשך'; syncCursor(); }
+  $('#play').addEventListener('click', () => {
+    if (running) { stop(); draw(); return; }
+    if (rin.length >= TMAX / DT || mass[mass.length - 1] <= 0 || mass[mass.length - 1] >= CAP) return;
+    running = true; cursorFollow = true; $('#play').textContent = '⏸ עצירה';
+    lastTs = performance.now(); requestAnimationFrame(loop);
+  });
+  $('#reset').addEventListener('click', () => {
+    running = false; rin = []; rout = []; mass = [M0]; acc = 0; cursorFollow = true;
+    $('#play').textContent = '▶ הפעלה'; syncCursor(); draw();
+  });
+  $('#cursor').addEventListener('input', () => { cursorFollow = +$('#cursor').value >= +$('#cursor').max; draw(); });
+  ['rin', 'rout'].forEach(id => $('#' + id).addEventListener('input', draw));
+  document.querySelectorAll('#speedSeg button').forEach(b => b.addEventListener('click', () => {
+    speed = +b.dataset.s; document.querySelectorAll('#speedSeg button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  syncCursor(); draw();
+})();
+</script>
+<script src="mb-autoheight.js"></script>
+</body>
+</html>

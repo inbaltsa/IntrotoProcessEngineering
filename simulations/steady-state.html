@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מצב עמיד</title>
+<link rel="stylesheet" href="mb-sim.css">
+<style>
+  .view { display: none; }
+  .view.on { display: block; }
+  .badge { display: inline-block; font-weight: 800; border-radius: 999px; padding: 4px 14px; font-size: 1rem; }
+  .badge.st { background: #e8f5ec; color: #1d6b3f; }
+  .badge.tr { background: #fff4e0; color: #8a4b00; }
+  .badge.idle { background: #eef1f5; color: var(--ink-soft); }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .chart-title { font-size: 0.9rem; font-weight: 700; margin: 2px 4px 0; }
+  @media (max-width: 460px) { .charts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="sim">
+  <h1>מצב עמיד ומצב מעבר</h1>
+  <p class="lead">במצב עמיד שום משתנה של התהליך לא משתנה בזמן, ולכן הצבירה שווה לאפס. זה לא אומר שהערכים שווים בכל מקום, אלא רק שהם לא משתנים עם הזמן.</p>
+
+  <div class="toolbar">
+    <div class="seg" id="tabSeg">
+      <button data-v="tank" class="on">מיכל בתהליך רציף</button>
+      <button data-v="wall">קיר: מעבר חום</button>
+    </div>
+  </div>
+
+  <!-- ===== TANK ===== -->
+  <div class="view on" id="v-tank">
+    <div class="row">
+      <div class="diagram" style="flex:1 1 230px"><svg id="tank" viewBox="0 0 300 250" role="img" aria-label="מיכל עם ברז יציאה"></svg></div>
+      <div class="panel" style="flex:1.2 1 260px">
+        <label class="ctl"><span class="lab"><span>ספיקה נכנסת <span class="ltr">ṁin</span></span><output id="oIn"></output></span><input type="range" id="rin" min="0" max="40" step="1" value="20"></label>
+        <label class="ctl"><span class="lab"><span>פתיחת ברז היציאה</span><output id="oK"></output></span><input type="range" id="kv" min="5" max="20" step="1" value="8"></label>
+        <p class="note" style="margin-top:0">ככל שיש יותר מים במיכל, הלחץ על הברז גבוה יותר, ולכן יוצא יותר: הספיקה היוצאת גדלה עם כמות המים.</p>
+        <div class="toolbar" style="margin:8px 0 0">
+          <button class="btn primary" id="tPlay">▶ הפעלה</button>
+          <button class="btn" id="tReset">↺ איפוס</button>
+          <span class="spacer"></span>
+          <span class="badge idle" id="tBadge">לא פועל</span>
+        </div>
+      </div>
+    </div>
+    <div class="charts">
+      <div class="diagram"><p class="chart-title">ספיקות (kg/min) <span style="color:#1e78d6">■ <span class="ltr">ṁin</span></span> <span style="color:#e07b00">■ <span class="ltr">ṁout</span></span></p><svg id="tRate" viewBox="0 0 360 200"></svg></div>
+      <div class="diagram"><p class="chart-title">מסת המים במיכל (kg)</p><svg id="tMass" viewBox="0 0 360 200"></svg></div>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <div class="eq" id="tEq"></div>
+      <div class="status info" id="tStat"></div>
+    </div>
+  </div>
+
+  <!-- ===== WALL ===== -->
+  <div class="view" id="v-wall">
+    <div class="row">
+      <div class="diagram" style="flex:1.3 1 300px"><p class="chart-title">הטמפרטורה לאורך הקיר</p><svg id="wProf" viewBox="0 0 380 230"></svg></div>
+      <div class="panel" style="flex:1 1 240px">
+        <label class="ctl"><span class="lab"><span>טמפרטורה בחוץ</span><output id="oTo"></output></span><input type="range" id="To" min="22" max="40" step="1" value="30"></label>
+        <label class="ctl"><span class="lab"><span>טמפרטורה בפנים (מזגן)</span><output id="oTi"></output></span><input type="range" id="Ti" min="16" max="28" step="1" value="20"></label>
+        <p class="note" style="margin-top:0">בהתחלה כל הקיר בטמפרטורה של החוץ. ברגע 0 מדליקים את המזגן.</p>
+        <div class="toolbar" style="margin:8px 0 0">
+          <button class="btn primary" id="wPlay">▶ הפעלה</button>
+          <button class="btn" id="wReset">↺ איפוס</button>
+          <span class="spacer"></span>
+          <span class="badge idle" id="wBadge">לא פועל</span>
+        </div>
+      </div>
+    </div>
+    <div class="diagram" style="margin-top:10px"><p class="chart-title">הטמפרטורה באמצע הקיר לאורך הזמן</p><svg id="wTime" viewBox="0 0 720 170"></svg></div>
+    <div class="status info" id="wStat"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const fmt = (v, d = 0) => (Math.abs(v) < 1e-9 ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+
+  // tabs
+  document.querySelectorAll('#tabSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#tabSeg button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+  }));
+
+  // ---------- generic time chart ----------
+  function chart(W, H, tmax, ymax, yticks, xlab) {
+    const X0 = 40, X1 = W - 10, Y0 = H - 25, Y1 = 10;
+    const x = t => X0 + (X1 - X0) * Math.min(t, tmax) / tmax, y = v => Y0 - (Y0 - Y1) * v / ymax;
+    let g = `<line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="#9aa6b5"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y1}" stroke="#9aa6b5"/>`;
+    yticks.forEach(v => { g += `<line x1="${X0}" y1="${y(v)}" x2="${X1}" y2="${y(v)}" stroke="#eef1f5"/><text x="${X0 - 5}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#7d8a9a" direction="ltr">${v}</text>`; });
+    g += `<text x="${X1}" y="${Y0 + 17}" text-anchor="start" font-size="10" fill="#7d8a9a">${xlab}</text>`;
+    return { g, x, y };
+  }
+
+  // =================== TANK ===================
+  const T = { M: 0, t: 0, run: false, hist: [], last: 0 };
+  const DTT = 0.25, TMAXT = 120, MMAX = 800;
+  const kOf = v => v / 100; // outflow = k·M  (kg/min per kg)
+  function tankDraw() {
+    const a = +$('#rin').value, kv = +$('#kv').value, k = kOf(kv);
+    $('#oIn').textContent = a + ' kg/min'; $('#oK').textContent = kv;
+    const out = k * T.M, dMdt = a - out;
+    // tank
+    const top = 40, bot = 215, x = 90, w = 120, f = Math.min(1, T.M / MMAX), lvl = bot - (bot - top) * f;
+    let g = `<rect x="${x}" y="${top}" width="${w}" height="${bot - top}" rx="10" fill="#fff" stroke="#1e3a5f" stroke-width="2.5"/>`;
+    g += `<rect x="${x + 3}" y="${lvl}" width="${w - 6}" height="${Math.max(0, bot - lvl - 3)}" rx="7" fill="#8cc4f0"/>`;
+    g += `<text x="${x + w / 2}" y="${Math.min(lvl - 8, 200)}" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a5f" direction="ltr">${fmt(T.M)} kg</text>`;
+    const wi = 2 + a / 4, wo = 2 + out / 4;
+    if (a > 0) g += `<line x1="10" y1="60" x2="${x - 12}" y2="60" stroke="#1e78d6" stroke-width="${wi}"/><polygon points="${x - 2},60 ${x - 14},${54 - wi / 3} ${x - 14},${66 + wi / 3}" fill="#1e78d6"/>`;
+    g += `<text x="45" y="${48 - wi / 2}" text-anchor="middle" font-size="13" font-weight="700" fill="#1e78d6" direction="ltr">ṁin = ${a}</text>`;
+    if (out > 0.05) g += `<line x1="${x + w}" y1="200" x2="278" y2="200" stroke="#e07b00" stroke-width="${wo}"/><polygon points="290,200 278,${194 - wo / 3} 278,${206 + wo / 3}" fill="#e07b00"/>`;
+    g += `<circle cx="${x + w + 22}" cy="200" r="8" fill="#fff" stroke="#1e3a5f" stroke-width="2"/>`;
+    g += `<text x="255" y="${188 - wo / 2}" text-anchor="middle" font-size="13" font-weight="700" fill="#e07b00" direction="ltr">ṁout = ${fmt(out, 1)}</text>`;
+    $('#tank').innerHTML = g;
+
+    // charts
+    const c1 = chart(360, 200, TMAXT, 40, [0, 10, 20, 30, 40], 'זמן (דקות)');
+    let r = c1.g;
+    if (T.hist.length > 1) {
+      r += `<polyline points="${T.hist.map(h => `${c1.x(h.t)},${c1.y(h.a)}`).join(' ')}" fill="none" stroke="#1e78d6" stroke-width="2.5"/>`;
+      r += `<polyline points="${T.hist.map(h => `${c1.x(h.t)},${c1.y(Math.min(40, h.o))}`).join(' ')}" fill="none" stroke="#e07b00" stroke-width="2.5"/>`;
+    }
+    $('#tRate').innerHTML = r;
+    const c2 = chart(360, 200, TMAXT, MMAX, [0, 200, 400, 600, 800], 'זמן (דקות)');
+    let m = c2.g;
+    if (T.hist.length > 1) m += `<polyline points="${T.hist.map(h => `${c2.x(h.t)},${c2.y(Math.min(MMAX, h.M))}`).join(' ')}" fill="none" stroke="#1e3a5f" stroke-width="2.5"/>`;
+    const Mss = a / k;
+    if (Mss <= MMAX) m += `<line x1="40" y1="${c2.y(Mss)}" x2="350" y2="${c2.y(Mss)}" stroke="#2e8b57" stroke-dasharray="5 4"/><text x="348" y="${c2.y(Mss) - 4}" text-anchor="end" font-size="10" fill="#2e8b57" direction="ltr">${fmt(Mss)} kg</text><text x="290" y="${c2.y(Mss) - 4}" text-anchor="start" font-size="10" fill="#2e8b57">מצב עמיד</text>`;
+    $('#tMass').innerHTML = m;
+
+    // status
+    $('#tEq').innerHTML = `dM/dt = ṁin − ṁout = ${a} − ${fmt(out, 1)} = <b>${fmt(dMdt, 1)}</b> kg/min`;
+    const steady = Math.abs(dMdt) < 0.15;
+    const b = $('#tBadge'), st = $('#tStat');
+    if (T.hist.length === 0) { b.className = 'badge idle'; b.textContent = 'לא פועל'; st.textContent = 'המיכל מתחיל ריק. לחצו על "הפעלה" ועקבו אחרי הגרפים.'; }
+    else if (steady) { b.className = 'badge st'; b.textContent = 'מצב עמיד'; st.textContent = 'הספיקה היוצאת השתוותה לנכנסת, ולכן אין צבירה: כמות המים קבועה, וגם הספיקות קבועות. נסו לשנות את הספיקה הנכנסת תוך כדי ריצה.'; }
+    else { b.className = 'badge tr'; b.textContent = 'מצב מעבר'; st.textContent = dMdt > 0 ? 'נכנס יותר ממה שיוצא, ולכן המים מצטברים והמפלס עולה. ככל שהמפלס עולה, יוצא יותר.' : 'יוצא יותר ממה שנכנס, ולכן המפלס יורד, וגם הספיקה היוצאת קטנה.'; }
+  }
+  function tankStep() {
+    const a = +$('#rin').value, k = kOf(+$('#kv').value);
+    T.M = Math.max(0, T.M + (a - k * T.M) * DTT); T.t += DTT;
+    T.hist.push({ t: T.t, a, o: k * T.M, M: T.M });
+    if (T.t >= TMAXT) { T.run = false; $('#tPlay').textContent = '✓ הסתיים'; }
+  }
+  function tankLoop(ts) {
+    if (!T.run) return;
+    const dt = Math.min(0.1, (ts - T.last) / 1000); T.last = ts;
+    T.acc = (T.acc || 0) + dt * 8;
+    while (T.acc >= DTT && T.run) { T.acc -= DTT; tankStep(); }
+    tankDraw(); if (T.run) requestAnimationFrame(tankLoop);
+  }
+  $('#tPlay').addEventListener('click', () => {
+    if (T.t >= TMAXT) return;
+    T.run = !T.run;
+    $('#tPlay').textContent = T.run ? '⏸ עצירה' : '▶ המשך';
+    if (T.run) { if (!T.hist.length) T.hist.push({ t: 0, a: +$('#rin').value, o: 0, M: 0 }); T.last = performance.now(); requestAnimationFrame(tankLoop); }
+  });
+  $('#tReset').addEventListener('click', () => { T.run = false; T.M = 0; T.t = 0; T.hist = []; T.acc = 0; $('#tPlay').textContent = '▶ הפעלה'; tankDraw(); });
+  ['rin', 'kv'].forEach(id => $('#' + id).addEventListener('input', tankDraw));
+  tankDraw();
+
+  // =================== WALL ===================
+  const N = 21, W = { T: [], t: 0, run: false, hist: [], snaps: [], last: 0, acc: 0 };
+  const WTMAX = 100; // ×10 simulation steps on the time axis
+  function wallInit() {
+    const To = +$('#To').value;
+    W.T = Array.from({ length: N }, () => To); W.t = 0; W.hist = []; W.snaps = []; W.acc = 0;
+  }
+  function wallStep() {
+    const To = +$('#To').value, Ti = +$('#Ti').value, r = 0.45;
+    W.T[0] = Ti; W.T[N - 1] = To;
+    const n = W.T.slice();
+    for (let i = 1; i < N - 1; i++) n[i] = W.T[i] + r * (W.T[i - 1] - 2 * W.T[i] + W.T[i + 1]);
+    n[0] = Ti; n[N - 1] = To;
+    const ch = Math.max(...n.map((v, i) => Math.abs(v - W.T[i])));
+    W.T = n; W.t++;
+    if (W.t % 10 === 0) W.hist.push({ t: W.t, mid: W.T[(N - 1) / 2], ch });
+    if ([5, 20, 60, 150].includes(W.t)) W.snaps.push(W.T.slice());
+    if (W.t >= WTMAX * 10) { W.run = false; $('#wPlay').textContent = '✓ הסתיים'; }
+    return ch;
+  }
+  function wallDraw() {
+    const To = +$('#To').value, Ti = +$('#Ti').value;
+    $('#oTo').textContent = To + '°C'; $('#oTi').textContent = Ti + '°C';
+    // profile
+    const X0 = 120, X1 = 260, Y0 = 200, Y1 = 20, TMIN = 14, TMX = 42;
+    const x = i => X0 + (X1 - X0) * i / (N - 1), y = v => Y0 - (Y0 - Y1) * (v - TMIN) / (TMX - TMIN);
+    let g = `<rect x="${X0}" y="${Y1}" width="${X1 - X0}" height="${Y0 - Y1}" fill="#f1ece4" stroke="#b9ac97"/>`;
+    for (let i = 0; i < 7; i++) g += `<line x1="${X0}" y1="${Y1 + i * 30}" x2="${X1}" y2="${Y1 + i * 30}" stroke="#e2d8c8"/>`;
+    [20, 25, 30, 35, 40].forEach(v => { g += `<text x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#7d8a9a" direction="ltr">${v}°C</text>`; });
+    g += `<text x="${(X0) / 2 + 10}" y="${Y0 + 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#1e78d6">בפנים</text>`;
+    g += `<text x="${X1 + 60}" y="${Y0 + 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#c62828">בחוץ</text>`;
+    g += `<text x="${(X0 + X1) / 2}" y="${Y0 + 22}" text-anchor="middle" font-size="12" fill="#7d8a9a">הקיר</text>`;
+    g += `<text x="${X0 / 2 + 10}" y="${y(Ti) - 8}" text-anchor="middle" font-size="15" font-weight="800" fill="#1e78d6" direction="ltr">${Ti}°C</text>`;
+    g += `<text x="${X1 + 60}" y="${y(To) - 8}" text-anchor="middle" font-size="15" font-weight="800" fill="#c62828" direction="ltr">${To}°C</text>`;
+    W.snaps.forEach((s, j) => { g += `<polyline points="${s.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#9aa6b5" stroke-width="1.5" stroke-dasharray="3 3"/>`; });
+    if (W.T.length) {
+      const cur = W.T.slice(); if (W.t > 0) { cur[0] = Ti; cur[N - 1] = To; }
+      g += `<polyline points="${cur.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#1e3a5f" stroke-width="3"/>`;
+      g += `<circle cx="${x((N - 1) / 2)}" cy="${y(cur[(N - 1) / 2])}" r="5" fill="#7b3fb5"/>`;
+    }
+    $('#wProf').innerHTML = g;
+    // mid temperature vs time
+    const c = chart(720, 170, WTMAX * 10, 22, [], 'זמן');
+    const yT = v => 145 - 135 * (v - 18) / 22;
+    let h = c.g;
+    [20, 25, 30, 35].forEach(v => { h += `<line x1="40" y1="${yT(v)}" x2="710" y2="${yT(v)}" stroke="#eef1f5"/><text x="35" y="${yT(v) + 4}" text-anchor="end" font-size="10" fill="#7d8a9a" direction="ltr">${v}°C</text>`; });
+    if (W.hist.length > 1) h += `<polyline points="${W.hist.map(p => `${c.x(p.t)},${yT(p.mid)}`).join(' ')}" fill="none" stroke="#7b3fb5" stroke-width="2.5"/>`;
+    $('#wTime').innerHTML = h;
+    // status
+    const last = W.hist[W.hist.length - 1];
+    const b = $('#wBadge'), st = $('#wStat');
+    if (!W.t) { b.className = 'badge idle'; b.textContent = 'לא פועל'; st.textContent = 'לחצו על "הפעלה". הקווים המקווקווים בגרף השמאלי הם "צילומים" של הטמפרטורה ברגעים מוקדמים יותר.'; }
+    else if (last && last.ch < 0.002) { b.className = 'badge st'; b.textContent = 'מצב עמיד'; st.textContent = 'הטמפרטורה בכל נקודה בקיר כבר לא משתנה בזמן, אבל היא שונה מנקודה לנקודה: בפנים קר, בחוץ חם. זה מצב עמיד, כי אין שינוי בזמן, גם כשיש שינוי במקום.'; }
+    else { b.className = 'badge tr'; b.textContent = 'מצב מעבר'; st.textContent = 'הטמפרטורה בתוך הקיר עדיין משתנה עם הזמן (הנקודה הסגולה עדיין זזה), ולכן זה מצב מעבר.'; }
+  }
+  function wallLoop(ts) {
+    if (!W.run) return;
+    const dt = Math.min(0.1, (ts - W.last) / 1000); W.last = ts;
+    W.acc += dt * 120;
+    while (W.acc >= 1 && W.run) { W.acc -= 1; wallStep(); }
+    wallDraw(); if (W.run) requestAnimationFrame(wallLoop);
+  }
+  $('#wPlay').addEventListener('click', () => {
+    if (W.t >= WTMAX * 10) return;
+    W.run = !W.run;
+    $('#wPlay').textContent = W.run ? '⏸ עצירה' : '▶ המשך';
+    if (W.run) { if (!W.t) W.hist.push({ t: 0, mid: W.T[(N - 1) / 2], ch: 1 }); W.last = performance.now(); requestAnimationFrame(wallLoop); }
+  });
+  $('#wReset').addEventListener('click', () => { W.run = false; wallInit(); $('#wPlay').textContent = '▶ הפעלה'; wallDraw(); });
+  $('#To').addEventListener('input', () => { if (!W.t) wallInit(); wallDraw(); });
+  $('#Ti').addEventListener('input', wallDraw);
+  wallInit(); wallDraw();
+})();
+</script>
+<script src="mb-autoheight.js"></script>
+</body>
+</html>

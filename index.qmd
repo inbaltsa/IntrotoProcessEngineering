@@ -1,7 +1,8 @@
 ---
-title: "מבוא להנדסת תהליכים"
 toc: false
 ---
+
+# מבוא להנדסת תהליכים {.unnumbered}
 
 ```{=html}
 <script>document.body.classList.add('cover-page');</script>

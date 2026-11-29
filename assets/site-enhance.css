@@ -412,6 +412,7 @@ h1.cover-h1 {
 
 /* מסתיר את כותרת ברירת המחדל בעמוד השער בלבד */
 /* Hide any title block or title header on cover page */
+body.cover-page #quarto-document-content > section.level1 > h1.unnumbered,
 body.cover-page header.quarto-title-block,
 body.cover-page .quarto-title-block,
 body.cover-page #title-block-header,
