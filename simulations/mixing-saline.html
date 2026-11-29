@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ערבוב מנתי: תמיסת מלח</title>
+<link rel="stylesheet" href="mb-sim.css">
+<style>
+  .hide-res .resv { filter: blur(6px); user-select: none; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; cursor: pointer; }
+  .chk input { width: 17px; height: 17px; accent-color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="sim" id="app">
+  <h1>ערבוב מנתי: הכנת תמיסת מלח פיזיולוגית</h1>
+  <p class="lead">מערבבים תמיסה מרוכזת ותמיסה מדוללת כדי לקבל ריכוז רצוי. כמה צריך מכל אחת?</p>
+
+  <div class="toolbar">
+    <button class="btn" id="reset">חזרה לדוגמה מהספר</button>
+    <span class="spacer"></span>
+    <label class="chk"><input type="checkbox" id="hide"> הסתירו את התוצאות (נסו לחשב קודם)</label>
+  </div>
+
+  <div class="row">
+    <div class="diagram" style="flex:1.4 1 380px">
+      <svg id="svg" viewBox="0 0 520 300" role="img" aria-label="שני מיכלי מקור ומיכל ערבוב"></svg>
+    </div>
+    <div class="panel" style="flex:1 1 250px">
+      <label class="ctl"><span class="lab">כמות המנה (צפיפות כמים)<output id="oV"></output></span><input type="range" id="V" min="100" max="2000" step="50" value="1000"></label>
+      <label class="ctl"><span class="lab">תמיסה מרוכזת (1)<output id="ox1"></output></span><input type="range" id="x1" min="1" max="10" step="0.1" value="5"></label>
+      <label class="ctl"><span class="lab">תמיסה מדוללת (2)<output id="ox2"></output></span><input type="range" id="x2" min="0" max="3" step="0.05" value="0.5"></label>
+      <label class="ctl"><span class="lab">הריכוז הרצוי<output id="oxf"></output></span><input type="range" id="xf" min="0" max="10" step="0.05" value="0.9"></label>
+      <p class="note">כל האחוזים משקליים (w/w).</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="eq"><span class="lbl">מאזן כולל:</span> <span id="eqT"></span></div>
+    <div class="eq"><span class="lbl">מאזן על המלח:</span> <span id="eqS"></span></div>
+    <div class="diagram" style="margin-top:8px"><svg id="line" viewBox="0 0 520 92" role="img" aria-label="ציר ריכוזים"></svg></div>
+    <table class="res" style="margin-top:8px">
+      <tr><th></th><th>מסה (kg)</th><th>מלח (kg)</th></tr>
+      <tr><td>תמיסה מרוכזת m₁</td><td class="resv" id="m1"></td><td class="resv" id="s1"></td></tr>
+      <tr><td>תמיסה מדוללת m₂</td><td class="resv" id="m2"></td><td class="resv" id="s2"></td></tr>
+      <tr><td>המנה המוכנה</td><td id="mf"></td><td id="sf"></td></tr>
+    </table>
+    <div class="status" id="stat"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const fmt = (v, d = 0) => (Math.abs(v) < 1e-9 ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+  const pct = v => (+v).toFixed(2).replace(/\.?0+$/, '') + '%';
+  const DEF = { V: 1000, x1: 5, x2: 0.5, xf: 0.9 };
+
+  function tank(x, y, w, h, frac, label, sub, col, known) {
+    const f = Math.max(0, Math.min(1, frac));
+    let g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#ffffff" stroke="#1e3a5f" stroke-width="2.2"/>`;
+    if (known) g += `<rect x="${x + 3}" y="${y + h - 3 - (h - 6) * f}" width="${w - 6}" height="${(h - 6) * f}" rx="5" fill="${col}"/>`;
+    g += `<text x="${x + w / 2}" y="${y - 22}" text-anchor="middle" font-size="14" font-weight="800" fill="#1e3a5f">${label}</text>`;
+    g += `<text x="${x + w / 2}" y="${y - 6}" text-anchor="middle" font-size="12.5" fill="#4a5a6e" direction="ltr">${sub}</text>`;
+    return g;
+  }
+  const shade = c => { // c: salt fraction 0..0.1 → color
+    const t = Math.max(0, Math.min(1, c / 0.1));
+    const a = [214, 236, 250], b = [30, 90, 170];
+    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+  };
+
+  function render() {
+    const V = +$('#V').value, x1 = +$('#x1').value / 100, x2 = +$('#x2').value / 100, xf = +$('#xf').value / 100;
+    const mf = V; // density of water: 1 kg/L
+    $('#oV').textContent = fmt(V) + ' L = ' + fmt(mf) + ' kg';
+    $('#ox1').textContent = pct(x1 * 100); $('#ox2').textContent = pct(x2 * 100); $('#oxf').textContent = pct(xf * 100);
+    const hide = $('#hide').checked;
+    $('#app').classList.toggle('hide-res', hide);
+
+    let m1 = NaN, m2 = NaN, err = '';
+    if (Math.abs(x1 - x2) < 1e-9) err = 'same';
+    else { m1 = mf * (xf - x2) / (x1 - x2); m2 = mf - m1; }
+    const phys = !err && m1 >= -1e-9 && m2 >= -1e-9;
+    const show = !hide && phys;
+
+    // diagram
+    const maxM = 2000;
+    let g = '';
+    g += tank(30, 50, 110, 90, show ? m1 / maxM * 1.6 : 0, 'מרוכזת (1)', pct(x1 * 100), shade(x1), show);
+    g += tank(30, 190, 110, 90, show ? m2 / maxM * 1.6 : 0, 'מדוללת (2)', pct(x2 * 100), shade(x2), show);
+    g += `<text x="85" y="${show ? 122 : 100}" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a5f" direction="ltr">${show ? fmt(m1, 1) + ' kg' : 'm₁ = ?'}</text>`;
+    g += `<text x="85" y="${show ? 262 : 240}" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a5f" direction="ltr">${show ? fmt(m2, 1) + ' kg' : 'm₂ = ?'}</text>`;
+    const w1 = show ? 2 + 16 * m1 / maxM * 1.5 : 3, w2 = show ? 2 + 16 * m2 / maxM * 1.5 : 3;
+    g += `<path d="M142,95 C230,95 230,140 318,150" fill="none" stroke="#1e78d6" stroke-width="${w1}"/>`;
+    g += `<path d="M142,235 C230,235 230,190 318,180" fill="none" stroke="#1e78d6" stroke-width="${w2}"/>`;
+    g += `<polygon points="330,150 316,143 316,157" fill="#1e78d6"/><polygon points="330,180 316,173 316,187" fill="#1e78d6"/>`;
+    g += tank(334, 100, 150, 130, 0.85, 'המנה המוכנה', `${fmt(mf)} kg · ${pct(xf * 100)}`, shade(xf), true);
+    g += `<text x="409" y="200" text-anchor="middle" font-size="13" fill="#1e3a5f" font-weight="700">ערבוב</text>`;
+    $('#svg').innerHTML = g;
+
+    // concentration line
+    const hi = Math.max(x1, x2, xf) * 1.08 || 0.01;
+    const X = c => 30 + 460 * c / hi;
+    let L = `<line x1="30" y1="40" x2="490" y2="40" stroke="#9aa6b5" stroke-width="2"/>`;
+    const lo = Math.min(x1, x2), up = Math.max(x1, x2);
+    if (!err) L += `<line x1="${X(lo)}" y1="40" x2="${X(up)}" y2="40" stroke="#1e3a5f" stroke-width="5"/>`;
+    const mark = (c, txt, col, above) => `<circle cx="${X(c)}" cy="40" r="7" fill="${col}"/>` +
+      `<text x="${X(c)}" y="${above ? 22 : 70}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${col}">${txt}</text>` +
+      `<text x="${X(c)}" y="${above ? 8 : 86}" text-anchor="middle" font-size="12" fill="#4a5a6e" direction="ltr">${pct(c * 100)}</text>`;
+    L += mark(x2, 'מדוללת', '#1e78d6', false) + mark(x1, 'מרוכזת', '#1e78d6', false) + mark(xf, 'רצוי', '#e07b00', true);
+    $('#line').innerHTML = L;
+
+    // equations and table
+    $('#eqT').textContent = `m₁ + m₂ = ${fmt(mf)}`;
+    $('#eqS').textContent = `${x1.toFixed(4).replace(/0+$/, '')}·m₁ + ${x2.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}·m₂ = ${fmt(mf)}·${xf.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')} = ${fmt(mf * xf, 1)}`;
+    $('#m1').textContent = err ? '—' : fmt(m1, 1); $('#s1').textContent = err ? '—' : fmt(m1 * x1, 2);
+    $('#m2').textContent = err ? '—' : fmt(m2, 1); $('#s2').textContent = err ? '—' : fmt(m2 * x2, 2);
+    $('#mf').textContent = fmt(mf, 1); $('#sf').textContent = fmt(mf * xf, 2);
+
+    const st = $('#stat');
+    if (err) {
+      st.className = 'status bad';
+      st.textContent = 'כששתי התמיסות באותו ריכוז, ערבוב לא משנה את הריכוז. אפשר לקבל רק את אותו ריכוז, ובכל יחס.';
+    } else if (!phys) {
+      st.className = 'status bad';
+      st.textContent = hide
+        ? 'שימו לב: עם הנתונים האלה תתקבל תוצאה לא פיזיקלית. נסו לגלות למה, ואז בטלו את ההסתרה.'
+        : 'בדיקת שפיות נכשלה: יצאה מסה שלילית. אי אפשר לקבל בערבוב ריכוז שנמצא מחוץ לתחום שבין שתי התמיסות.';
+    } else if (hide) {
+      st.className = 'status info';
+      st.textContent = 'כתבו מאזן כולל ומאזן על המלח, פתרו, ואז בטלו את ההסתרה כדי לבדוק.';
+    } else {
+      const closer = Math.abs(xf - x2) < Math.abs(x1 - xf) ? 'המדוללת' : (Math.abs(xf - x2) > Math.abs(x1 - xf) ? 'המרוכזת' : null);
+      st.className = 'status ok';
+      st.textContent = closer
+        ? `הריכוז הרצוי קרוב יותר לתמיסה ${closer}, ולכן צריך יותר ממנה. היחס בין המסות הפוך ליחס בין המרחקים על ציר הריכוזים.`
+        : 'הריכוז הרצוי בדיוק באמצע, ולכן צריך כמויות שוות משתי התמיסות.';
+    }
+  }
+
+  ['V', 'x1', 'x2', 'xf'].forEach(id => $('#' + id).addEventListener('input', render));
+  $('#hide').addEventListener('change', render);
+  $('#reset').addEventListener('click', () => { for (const k in DEF) $('#' + k).value = DEF[k]; render(); });
+  render();
+})();
+</script>
+<script src="mb-autoheight.js"></script>
+</body>
+</html>

@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הגדרת היחס ומציאת הערך — טמפרטורה בסרגל היחידות</title>
+<script>
+/* ============================================================
+   נוסח הלומדה — כל מה שהסטודנטים קוראים נמצא כאן, ורק כאן.
+
+   איך עורכים:
+   • שנו רק את הטקסט שבין הגרשיים. אל תמחקו את שם המפתח שלפני הנקודתיים,
+     ואל תמחקו את הפסיק בסוף השורה.
+   • כוכביות מסמנות הדגשה ירוקה:   *ככה*
+   • סימן ^ מסמן הדגשה אדומה:       ^ככה^
+   • גרש הפוך מסמן נוסחה/יחידות:     `1 m = 3.28 ft`  (יוצג בגופן מתמטי, משמאל לימין)
+   • שבר בתוך נוסחה:                 [[1.8 °F|1 °C]]  (מונה | מכנה, יוצג אחד מעל השני)
+   • גרש בודד בתוך הטקסט (למשל: א') חייב להיכתב \' — עם לוכסן לפניו.
+   ============================================================ */
+window.LOMDA_TEXT = {
+
+  chapter: "פרק 2ג · טמפרטורה — המקרה המיוחד",
+  footer:  "מבוא להנדסת תהליכים לביוטכנולוגיה א\' · פרק 2ג – מעבר יחידות בנוסחאות",
+  btnPrev: "הקודם",
+  btnNext: "הבא",
+  btnCheck: "בדיקה",
+
+  /* ——— מסך 1 ——— */
+  s1_title: "שתי שאלות על אותו שולחן",
+  s1_lead:  "כל מעבר יחידות מערב *שתי שאלות שונות*. נתחיל בשאלות על אורך, ורק אחר כך נגיע לטמפרטורה.",
+  s1_qA_tag:  "שאלה א\'",
+  s1_qA:      "כמה רגליים (ft) נכנסות ב*מטר אחד*?",
+  s1_qA_ok:   "נכון: `1 m = 3.28 ft`. רגל קטנה ממטר, ולכן נכנסות במטר יותר מרגל אחת.",
+  s1_qA_bad:  "הסתכלו בציור: כמה מקלות סגולים (רגל) מכסים את המקל הירוק (מטר)?",
+  s1_qB_tag:  "שאלה ב\'",
+  s1_qB:      "השולחן באורך `2 m`. מה *המספר* שנקבל כשנמדוד אותו ברגליים?",
+  s1_qB_ok:   "נכון: `6.56 ft`. אותו שולחן, מספר אחר.",
+  s1_qB_bad:  "בכל מטר יש 3.28 רגל, ובשולחן יש 2 מטרים.",
+  s1_names:   "לשתי השאלות יש שמות. *שאלה א\' היא הגדרת היחס*: כמה גדולה יחידה אחת ביחס לשנייה. *שאלה ב\' היא מציאת הערך הנומרי*: איזה מספר יוצא כשמודדים את אותו גודל ביחידה אחרת.",
+
+  /* ——— מסך 2 ——— */
+  s2_title: "שתי פעולות הפוכות",
+  s2_colA:  "הגדרת היחס",
+  s2_colA_q: "כמה גדולה יחידה אחת ביחס לשנייה?",
+  s2_colA_where: "3.28 צמוד ל*יחידה* ft",
+  s2_colA_use: "זה מה שנכנס ל*סרגל היחידות*:",
+  s2_colB:  "מציאת הערך הנומרי",
+  s2_colB_q: "איזה מספר נקבל ביחידה האחרת?",
+  s2_colB_where: "3.28 צמוד ל*מספר* המטרים",
+  s2_colB_use: "את זה כותבים כשממירים ערך:",
+  s2_alert: "^זה נראה הפוך^ — וזה באמת הפוך. אבל שתי השורות נכונות, ואומרות אותו דבר.",
+  s2_why:   "למה? כי *גודל פיזיקלי = מספר × יחידה*. השולחן לא משתנה, ולכן כשהיחידה קטנה פי 3.28, המספר חייב לגדול פי 3.28.",
+  s2_btnSteps: "הראו לי את זה שלב אחרי שלב",
+  s2_unitsLead: "בחרו יחידה ובדקו: מה קורה למספר כשהיחידה קטנה?",
+  s2_check:  "בדיקה קצרה: `1 in = 2.54 cm`. כמה סנטימטרים יש ב-`10 in`?",
+  s2_optA:   "`25.4 cm`",
+  s2_optB:   "`3.94 cm`",
+  s2_okA:    "נכון. סנטימטר קטן מאינץ\' פי 2.54, ולכן המספר גדל פי 2.54.",
+  s2_badB:   "חילקתם במקום לכפול. ‏2.54 שייך להגדרת היחס (`1 in = 2.54 cm`). במציאת הערך היחידה קטנה, ולכן המספר צריך לגדול.",
+
+  /* ——— מסך 3 ——— */
+  s3_title: "מעלה היא יחידה",
+  s3_lead:  "מעלת צלזיוס ומעלת פרנהייט הן שתי יחידות בגדלים שונים, כמו מטר ורגל. מים התחממו מ-`20 °C` ל-`30 °C`: הנה ההתחממות, מכוסה פעם במעלות צלזיוס ופעם במעלות פרנהייט.",
+  s3_lblC:  "°C × 10",
+  s3_lblF:  "°F × 18",
+  s3_colA_where: "1.8 צמוד ל*יחידה* `°F`",
+  s3_colA_use: "בסרגל (לפי מה שצריך לצמצם):",
+  s3_colB_where: "1.8 צמוד ל*מספר* מעלות הצלזיוס",
+  s3_colB_use: "להפרש טמפרטורות (\"בכמה התחמם\"):",
+  s3_note:  "זה בדיוק מה שקרה במטרים. בסרגל כותבים `[[1 °C|1.8 °F]]` כי זו *הגדרת היחס*. וכשממירים ערך כופלים את הצלזיוס ב-1.8, כי זו *מציאת הערך*: מעלת פרנהייט קטנה, ולכן המספר גדל.",
+  s3_ask:   "הריאקטור התחמם ב-`25 °C`. בכמה מעלות פרנהייט הוא התחמם?",
+  s3_ok:    "נכון: `ΔT(°F) = [[1.8 °F|1 °C]] · 25 °C = 45 °F`.",
+  s3_bad13: "חילקתם ב-1.8. זו הגדרת היחס הפוכה. במציאת הערך היחידה (`°F`) קטנה יותר, ולכן המספר צריך לגדול.",
+  s3_bad77: "הוספתם 32. ה-32 שייך רק לקריאה של מדחום (המסך הבא). כאן מדובר בהתחממות, בהפרש.",
+  s3_badX:  "כמה מעלות פרנהייט יש בכל מעלת צלזיוס? וכמה מעלות צלזיוס היו?",
+
+  /* ——— מסך 4 ——— */
+  s4_title: "קריאה של מדחום: עוד צעד אחד",
+  s4_lead:  "כשרוצים לדעת *כמה חם* (ולא בכמה התחמם), יש עוד בעיה: שני הסולמות לא מתחילים באותו מקום. הזיזו את המחוון.",
+  s4_alert: "^הגדרת היחס לא השתנתה^: עדיין `1 °C = 1.8 °F`. מה שהשתנה הוא מציאת הערך: צריך גם להזיז את נקודת האפס.",
+  s4_colB:  "מציאת הערך הנומרי של נקודה",
+  s4_why32: "ה-0 של צלזיוס נמצא ב-32 של פרנהייט. לכן אחרי הכפל ב-`[[1.8 °F|1 °C]]` צריך להוסיף `32 °F`.",
+  s4_ruler: "בגלל ה-`+32 °F` זו כבר לא הכפלה ביחס, ולכן ^אי אפשר להכניס אותה לסרגל^. ממירים את הקריאה בצד, ורק את התוצאה מציבים בחישוב.",
+  s4_ask:   "המים בכוס הם `25 °C`. מה הטמפרטורה ב-`°F`?",
+  s4_ok:    "נכון: `[[1.8 °F|1 °C]] · 25 °C + 32 °F = 77 °F`.",
+  s4_bad45: "זו התשובה להתחממות של 25 מעלות. כאן מדובר בקריאה של מדחום, ולכן צריך גם את ה-‎+32.",
+  s4_badX:  "קודם כופלים ב-`[[1.8 °F|1 °C]]`, ואז מוסיפים `32 °F`.",
+
+  /* ——— מסך 5 ——— */
+  s5_title: "סיכום ובדיקה",
+  s5_lead: "לפני כל המרה של טמפרטורה, שאלו את עצמכם שתי שאלות, לפי הסדר:",
+  s5_ask1: "*מה אני ממיר: יחידה או מספר?* יחידה בתוך שבר (למשל `[[Btu|lb·°F]]`) היא הגדרת היחס. מספר מעלות שנמדד הוא מציאת ערך.",
+  s5_ask2: "*אם זה מספר: האם הוא קריאה של מדחום, או שינוי?* \"כמה חם?\" היא קריאה. \"בכמה התחמם או התקרר?\" הוא שינוי.",
+  s5_rowHead: ["מה ממירים?", "הפעולה", "איך כותבים"],
+  s5_rows: [
+    ["יחידה בתוך שבר: `[[Btu|lb·°F]]`, `[[W|m²·°C]]`", "הגדרת היחס", "`[[1.8 °F|1 °C]]` בתוך הסרגל"],
+    ["מספר שמתאר שינוי: \"התחמם ב-10 מעלות\"", "מציאת ערך של שינוי", "`ΔT(°F) = [[1.8 °F|1 °C]] · ΔT(°C)`"],
+    ["מספר שהוא קריאת מדחום: \"המים ב-25 מעלות\"", "מציאת ערך של קריאה", "`T(°F) = [[1.8 °F|1 °C]] · T(°C) + 32 °F` בצד, לא בסרגל"]
+  ],
+  s5_q:     "מים התחממו מ-`20 °C` ל-`30 °C`. סטודנט א\' כתב: \"עלייה של `18 °F`\". סטודנט ב\' כתב: \"עלייה של `50 °F`\". מי צדק?",
+  s5_optA:  "סטודנט א\'",
+  s5_optB:  "סטודנט ב\'",
+  s5_okA:   "נכון: `[[1.8 °F|1 °C]] · 10 °C = 18 °F`. סטודנט ב\' התייחס להתחממות כאילו הייתה קריאה של מדחום: `[[1.8 °F|1 °C]] · 10 °C + 32 °F = 50 °F`.",
+  s5_badB:  "50 מתקבל מ-`[[1.8 °F|1 °C]] · 10 °C + 32 °F`, כלומר מהמרה של *קריאת מדחום*. אבל המספר 10 כאן מתאר *שינוי*, ולכן אין `+32 °F`.",
+  s5_sortLead: "ועכשיו בחישוב: בכל מקרה, בחרו את החישוב הנכון.",
+  s5_items: [
+    { q: "להמיר `Cp = [[1.00 Btu|lb·°F]]` ל-`[[Btu|lb·°C]]`. איזה חישוב נכון?",
+      opts: [
+        { t: "`[[1.00 Btu|lb·°F]] · [[1 °C|1.8 °F]] = [[0.556 Btu|lb·°C]]`", ok: false,
+          fb: "היחס הפוך: `°F` נשאר במכנה ו-`°C` מתווסף במונה, כך שהיחידות לא מצטמצמות. הגדרת היחס `1 °C = 1.8 °F` נכונה, אבל צריך לכתוב אותה בסרגל כך ש-`°F` יצטמצם: `[[1.8 °F|1 °C]]`." },
+        { t: "`[[1.00 Btu|lb·°F]] · [[1.8 °F|1 °C]] = [[1.80 Btu|lb·°C]]`", ok: true,
+          fb: "נכון. \"לכל מעלה\" היא *יחידה*, ולכן משתמשים ב*הגדרת היחס* בתוך הסרגל. `°F` מצטמצם, ונשאר \"לכל °C\"." },
+        { t: "`[[1.00 Btu|lb·°F]] · [[1.8 °F|1 °C]] + 32 °F = [[33.8 Btu|lb·°C]]`", ok: false,
+          fb: "הוספתם `32 °F` ליחידה. שימו לב שהיחידות בכלל לא מתאימות לחיבור: אי אפשר לחבר `°F` ל-[[Btu|lb·°C]]. ה-32 שייך רק לקריאה של מדחום. כאן ממירים את היחידה \"לכל °F\", ולכן משתמשים רק ביחס." }
+      ] },
+    { q: "התנור התקרר ב-`40 °F`. איזה חישוב נותן את ההתקררות במעלות צלזיוס?",
+      opts: [
+        { t: "`(40 °F − 32 °F) ÷ [[1.8 °F|1 °C]] = 4.4 °C`", ok: false,
+          fb: "חיסרתם 32, כאילו 40 היה קריאה של מדחום. אבל 40 מתאר בכמה התנור *התקרר*, כלומר שינוי, ולכן אין הזזה." },
+        { t: "`40 °F · [[1.8 °F|1 °C]] = 72 °C`", ok: false,
+          fb: "כפלתם במקום לחלק: היחידות יוצאות `[[°F²|°C]]` ולא `°C`. מעלת צלזיוס גדולה יותר, ולכן מספר המעלות צריך לקטון." },
+        { t: "`40 °F ÷ [[1.8 °F|1 °C]] = 22.2 °C`", ok: true,
+          fb: "נכון. זו *מציאת ערך של שינוי*: יחס בלבד, בלי 32." }
+      ] },
+    { q: "רוצים להציב `70 °F` במשוואת הגז האידיאלי `PV = nRT`. איזה חישוב נותן את T הנכון?",
+      opts: [
+        { t: "`70 °F ÷ [[1.8 °F|1 K]] = 38.9 K`", ok: false,
+          fb: "השתמשתם רק ביחס, כאילו 70 היה שינוי. אבל T במשוואת הגז היא קריאה של מדחום, וצריך גם את ההזזות." },
+        { t: "`70 °F ÷ [[1.8 °F|1 °C]] + 273.15 K = 312.0 K`", ok: false,
+          fb: "חסר כאן `−32 °F`. כשממירים קריאה מפרנהייט, קודם מחסירים 32 ורק אז מחלקים ב-1.8." },
+        { t: "`(70 °F − 32 °F) ÷ [[1.8 °F|1 °C]] + 273.15 K = 294.3 K`", ok: true,
+          fb: "נכון. זו *מציאת ערך של קריאה*: יחס וגם הזזה. ממירים בצד, ורק אז מציבים במשוואה." }
+      ] }
+  ],
+  s5_done: "*סיימתם.* זכרו את שתי השאלות: *יחידה או מספר?* ואם מספר: *קריאה או שינוי?*"
+};
+</script>
+<style>
+  :root {
+    --ink: #1F2933; --ink2: #52606D; --line: #D9DEE4; --card: #F7F8FA;
+    --g1: #3A7525; --g2: #549E39; --gbg: #EEF5E2; --red: #C00000; --redbg: #FBECEC;
+    --math: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #ffffff; color: var(--ink); }
+  body { font-family: Arial, 'Helvetica Neue', sans-serif; font-size: 17px; line-height: 1.6; }
+  .slide { max-width: 980px; margin: 0 auto; min-height: 100vh; padding: 22px 28px 16px 22px; border-right: 10px solid var(--g2);
+           display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .chapter { color: var(--g1); font-weight: 700; font-size: 13px; }
+  .pills { display: flex; gap: 6px; direction: ltr; }
+  .pills button { all: unset; cursor: pointer; width: 34px; height: 6px; border-radius: 4px; background: var(--line); }
+  .pills button.on { background: var(--g1); width: 48px; }
+  .pills button.done { background: #9cc58a; }
+  .pills button:focus-visible { outline: 2px solid var(--g1); outline-offset: 3px; }
+  h1 { font-size: clamp(24px, 4.5vw, 32px); margin: 22px 0 0; font-weight: 700; }
+  .bar { width: 82px; height: 4px; background: var(--g2); border-radius: 2px; margin: 10px 0 20px; }
+  main { flex: 1; }
+  p { margin: 8px 0; }
+  b.g { color: var(--g1); } b.r { color: var(--red); }
+  .m { font-family: var(--math); font-style: italic; direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-size: 1.05em; }
+  .m.up { font-style: normal; }
+
+  .call { background: var(--gbg); border-right: 6px solid var(--g2); border-radius: 4px; padding: 12px 16px; margin: 14px 0;
+          box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 700; }
+  .call.red { border-right-color: var(--red); background: #fff; }
+  .call.plain { font-weight: 400; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin: 12px 0;
+         box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--g2);
+         color: #fff; font-weight: 700; font-size: 14px; margin-left: 8px; flex: none; }
+  .qrow { display: flex; align-items: baseline; gap: 4px; }
+  .tag { color: var(--g1); font-weight: 700; margin-left: 6px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .col { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .col h3 { margin: 0; padding: 8px 12px; background: var(--g2); color: #fff; font-size: 17px; text-align: center; }
+  .col.b h3 { background: var(--g1); }
+  .col .in { padding: 10px 14px; text-align: center; }
+  .col .q { color: var(--ink2); font-size: 15px; }
+  .col .eq { font-size: clamp(19px, 3.6vw, 24px); margin: 10px 0 6px; }
+  .col .where { font-size: 15px; color: var(--ink2); }
+  .col .use { font-size: 14px; color: var(--ink2); margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .hl { background: #fff2b3; border-radius: 3px; padding: 0 3px; font-style: normal; }
+
+  .stage { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 12px 0; background: #fff; }
+  .stage svg { display: block; width: 100%; height: auto; direction: ltr; }
+
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
+  .btn { font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; padding: 8px 18px; border-radius: 4px;
+         border: 1.5px solid var(--g2); background: #fff; color: var(--g1); }
+  .btn:hover { background: var(--gbg); }
+  .btn.sel { background: var(--g2); color: #fff; }
+  .btn.solid { background: var(--g1); border-color: var(--g1); color: #fff; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .btn:focus-visible, input:focus-visible { outline: 2px solid var(--g1); outline-offset: 2px; }
+  input.ans { width: 110px; font: inherit; font-size: 17px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 4px;
+              direction: ltr; text-align: center; }
+  .fb { border-radius: 4px; padding: 8px 12px; margin: 8px 0; font-size: 15px; }
+  .fb.ok { background: var(--gbg); color: #234a16; border: 1px solid #b9d6a8; }
+  .fb.bad { background: var(--redbg); color: #7a0d0d; border: 1px solid #efc1c1; }
+  .hidden { display: none !important; }
+
+  .steps { font-family: var(--math); direction: ltr; font-size: clamp(17px, 3.4vw, 22px); line-height: 2.1; }
+  .steps div { opacity: 0; transition: opacity .35s; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .steps div.show { opacity: 1; }
+  .steps .why { font-family: Arial, sans-serif; font-size: 14px; color: var(--g1); direction: rtl; }
+
+  .units { display: grid; gap: 8px; margin: 10px 0; }
+  .urow { display: grid; grid-template-columns: 90px 1fr 80px; align-items: center; gap: 10px; direction: ltr; }
+  .urow .lab { font-family: var(--math); font-size: 21px; text-align: right; }
+  .urow .unit { height: 16px; background: var(--g2); border-radius: 3px; }
+  .urow .uname { font-family: var(--math); color: var(--ink2); }
+
+  table.sum { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+  table.sum th { background: var(--g1); color: #fff; padding: 8px; text-align: right; }
+  table.sum td { border-bottom: 1px solid var(--line); padding: 8px; vertical-align: top; background: var(--card); }
+  table.sum td:nth-child(2) { font-weight: 700; color: var(--g1); white-space: nowrap; }
+  .item { margin: 10px 0; }
+  /* calculation options: one per line, written as math */
+  .item .row { flex-direction: column; align-items: stretch; }
+  .item .row .btn { font-weight: 400; text-align: left; color: var(--ink); border-color: var(--line); white-space: normal; }
+  .item .row .btn .m { white-space: normal; font-size: 18px; }
+  .item .row .btn.sel { background: var(--gbg); border-color: var(--g2); color: var(--ink); }
+
+  footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line);
+           margin-top: 18px; padding-top: 10px; font-size: 12px; color: var(--ink2); }
+  .nav { display: flex; gap: 8px; }
+  .pg { font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 680px) {
+    .slide { padding: 16px 16px 12px 14px; border-right-width: 6px; }
+    .cols { grid-template-columns: 1fr; }
+    .urow { grid-template-columns: 70px 1fr 64px; }
+    table.sum, table.sum tbody, table.sum tr, table.sum td { display: block; width: 100%; }
+    table.sum thead { display: none; }
+    table.sum tr { margin-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+    table.sum td { border: none; }
+    footer .ft { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="top"><span class="chapter" id="chapter"></span><div class="pills" id="pills" aria-label="מסכים"></div></div>
+  <h1 id="title"></h1><div class="bar"></div>
+  <main id="screens"></main>
+  <footer><span class="ft" id="foot"></span><div class="nav">
+    <button type="button" class="btn" id="prev"></button>
+    <button type="button" class="btn solid" id="next"></button>
+  </div><span class="pg" id="pg"></span></footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const T = window.LOMDA_TEXT;
+  const N = 5;
+
+  // ---------- text helpers ----------
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // `math`, *green bold*, ^red bold^
+  function fmt(s) {
+    return esc(s)
+      .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_, top, bot) => frac(top.trim(), bot.trim()))
+      .replace(/`([^`]+)`/g, '<span class="m">$1</span>')
+      .replace(/\*([^*]+)\*/g, '<b class="g">$1</b>')
+      .replace(/\^([^^]+)\^/g, '<b class="r">$1</b>');
+  }
+  function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  const num = (v) => { const x = parseFloat(String(v).replace(",", ".").replace("−", "-")); return isNaN(x) ? null : x; };
+  function setFb(box, ok, text) { box.className = "fb " + (ok ? "ok" : "bad"); box.innerHTML = fmt(text); }
+  const near = (a, tol) => (v) => Math.abs(v - a) <= tol;
+
+  // A number question. cases = [{test(v), ok, text}], first match wins; fallback otherwise.
+  function numQ(label, cases, fallback, onOk) {
+    const w = el(`<div class="box"><div>${label}</div>
+      <div class="row"><input class="ans" type="text" inputmode="decimal" aria-label="תשובה"><button type="button" class="btn">${esc(T.btnCheck)}</button></div>
+      <div class="fb hidden" role="status"></div></div>`);
+    const inp = w.querySelector("input"), out = w.querySelector(".fb");
+    function check() {
+      const v = num(inp.value);
+      const hit = v === null ? null : cases.find((c) => c.test(v));
+      if (hit) { setFb(out, hit.ok, hit.text); if (hit.ok && onOk) onOk(); }
+      else setFb(out, false, fallback);
+    }
+    w.querySelector(".btn").addEventListener("click", check);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
+    return w;
+  }
+  // A buttons question. opts = [{label, ok, text}]
+  function choiceQ(label, opts, onOk) {
+    const w = el(`<div class="box"><div>${label}</div><div class="row"></div><div class="fb hidden" role="status"></div></div>`);
+    const row = w.querySelector(".row"), out = w.querySelector(".fb");
+    opts.forEach((o) => {
+      const b = el(`<button type="button" class="btn">${fmt(o.label)}</button>`);
+      b.addEventListener("click", () => {
+        row.querySelectorAll(".btn").forEach((x) => x.classList.remove("sel"));
+        b.classList.add("sel");
+        setFb(out, o.ok, o.text);
+        if (o.ok && onOk) onOk();
+      });
+      row.appendChild(b);
+    });
+    return w;
+  }
+
+  const H = (s) => `<span class="hl">${s}</span>`;
+  // A fraction for the unit ruler, as inline HTML.
+  const frac = (top, bot) => `<span style="display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25">
+      <span style="border-bottom:1.5px solid currentColor;padding:0 4px">${top}</span><span style="padding:0 4px">${bot}</span></span>`;
+  // Two green-header columns: "define the ratio" vs "find the value".
+  function twoCols(a, b) {
+    const col = (c, cls) => `<div class="col ${cls}"><h3>${fmt(c.head)}</h3><div class="in"><div class="q">${fmt(c.q)}</div>
+        <div class="eq m up">${c.eq}</div><div class="where">${fmt(c.where)}</div>
+        <div class="use">${fmt(c.use)}<div class="m up" style="font-size:19px;margin-top:4px">${c.useEq}</div></div></div></div>`;
+    return el(`<div class="cols">${col(a, "")}${col(b, "b")}</div>`);
+  }
+  // A reference bar covered by sticks; rows = [{len, stick, color, label}]. Returns SVG.
+  function sticks(rows, width) {
+    const W = width || 640, x0 = 20, rowH = 46;
+    let s = `<svg viewBox="0 0 ${W} ${rows.length * rowH + 14}">`;
+    rows.forEach((r, i) => {
+      const y = 10 + i * rowH;
+      for (let x = 0; x < r.len - 0.5; x += r.stick) {
+        const w = Math.min(r.stick, r.len - x), part = w < r.stick - 0.5;
+        s += `<rect x="${x0 + x + 1.5}" y="${y}" width="${w - 3}" height="22" rx="3" fill="${r.color}" opacity="${part ? .35 : 1}"/>`;
+      }
+      s += `<text x="${x0 + r.len + 12}" y="${y + 17}" font-family="Arial" font-size="17" fill="#1F2933">${esc(r.label)}</text>`;
+    });
+    return s + `</svg>`;
+  }
+
+  // ---------- frame ----------
+  const state = { i: 0, done: Array(N).fill(false) };
+  document.getElementById("chapter").textContent = T.chapter;
+  document.getElementById("foot").textContent = T.footer;
+  const pills = document.getElementById("pills"), screens = document.getElementById("screens");
+  const titles = [T.s1_title, T.s2_title, T.s3_title, T.s4_title, T.s5_title];
+  titles.forEach((t, i) => {
+    const b = el(`<button type="button" aria-label="מסך ${i + 1}: ${esc(t)}"></button>`);
+    b.addEventListener("click", () => go(i));
+    pills.appendChild(b);
+  });
+  const prev = document.getElementById("prev"), next = document.getElementById("next");
+  prev.textContent = T.btnPrev; next.textContent = T.btnNext;
+  prev.addEventListener("click", () => go(state.i - 1));
+  next.addEventListener("click", () => go(state.i + 1));
+  const done = (i) => { state.done[i] = true; paint(); };
+  function paint() {
+    [...pills.children].forEach((b, i) => { b.classList.toggle("on", i === state.i); b.classList.toggle("done", state.done[i] && i !== state.i); });
+    [...screens.children].forEach((s, i) => s.classList.toggle("hidden", i !== state.i));
+    document.getElementById("title").innerHTML = fmt(titles[state.i]);
+    document.getElementById("pg").textContent = `${state.i + 1} / ${N}`;
+    prev.disabled = state.i === 0; next.disabled = state.i === N - 1;
+  }
+  function go(i) {
+    if (i < 0 || i >= N) return;
+    state.i = i; paint();
+    // a screen whose drawing depends on its width redraws once visible
+    document.dispatchEvent(new CustomEvent("screen", { detail: i }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ================= 1: two questions =================
+  (function () {
+    const s = el(`<section></section>`);
+    s.appendChild(el(`<p>${fmt(T.s1_lead)}</p>`));
+    const M = 220, FT = M / 3.28;
+    s.appendChild(el(`<div class="stage">${sticks([
+      { len: M, stick: M, color: "#549E39", label: "1 m" },
+      { len: M, stick: FT, color: "#8E7CC3", label: "? ft" }])}</div>`));
+    const partB = el(`<div class="hidden"></div>`);
+    s.appendChild(numQ(`<div class="qrow"><span class="num">1</span><span><span class="tag">${fmt(T.s1_qA_tag)}</span>${fmt(T.s1_qA)}</span></div>`,
+      [{ test: near(3.28, 0.03), ok: true, text: T.s1_qA_ok }], T.s1_qA_bad, () => partB.classList.remove("hidden")));
+    partB.appendChild(el(`<div class="stage">${sticks([
+      { len: 2 * M, stick: M, color: "#549E39", label: "2 m" },
+      { len: 2 * M, stick: FT, color: "#8E7CC3", label: "? ft" }])}</div>`));
+    const names = el(`<div class="call plain hidden">${fmt(T.s1_names)}</div>`);
+    partB.appendChild(numQ(`<div class="qrow"><span class="num">2</span><span><span class="tag">${fmt(T.s1_qB_tag)}</span>${fmt(T.s1_qB)}</span></div>`,
+      [{ test: near(6.56, 0.06), ok: true, text: T.s1_qB_ok }], T.s1_qB_bad,
+      () => { names.classList.remove("hidden"); done(0); }));
+    partB.appendChild(names);
+    s.appendChild(partB);
+    screens.appendChild(s);
+  })();
+
+  // ================= 2: inverse operations =================
+  (function () {
+    const s = el(`<section class="hidden"></section>`);
+    s.appendChild(twoCols(
+      { head: T.s2_colA, q: T.s2_colA_q, eq: `1 m = ${H("3.28")} ft`, where: T.s2_colA_where, use: T.s2_colA_use,
+        useEq: `${frac("3.28 ft", "1 m")} &nbsp;או&nbsp; ${frac("1 m", "3.28 ft")}` },
+      { head: T.s2_colB, q: T.s2_colB_q, eq: `L(ft) = ${frac(H("3.28") + " ft", "1 m")} · L(m)`, where: T.s2_colB_where, use: T.s2_colB_use,
+        useEq: `${frac("3.28 ft", "1 m")} · 2 m = 6.56 ft` }));
+    s.appendChild(el(`<div class="call red">${fmt(T.s2_alert)}</div>`));
+    s.appendChild(el(`<p>${fmt(T.s2_why)}</p>`));
+
+    const steps = el(`<div class="box"><div class="steps">
+        <div><span>2 m = 2 × (1 m)</span><span class="why">מספר × יחידה</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;= 2 × (3.28 ft)</span><span class="why">הגדרת היחס: מחליפים את היחידה</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;= (2 × 3.28) ft</span><span class="why">מקבצים את המספרים</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;= 6.56 ft</span><span class="why">זה הערך הנומרי</span></div>
+      </div><div class="row"><button type="button" class="btn">${esc(T.s2_btnSteps)}</button></div></div>`);
+    const lines = steps.querySelectorAll(".steps div");
+    let k = 0;
+    steps.querySelector(".btn").addEventListener("click", (e) => {
+      if (k < lines.length) lines[k++].classList.add("show");
+      if (k === lines.length) e.target.disabled = true;
+    });
+    s.appendChild(steps);
+
+    // unit size vs number: the product is always the same table
+    const U = [{ n: "m", per: 1 }, { n: "ft", per: 3.28 }, { n: "cm", per: 100 }];
+    const uBox = el(`<div class="box"><div>${fmt(T.s2_unitsLead)}</div><div class="row"></div><div class="units"></div></div>`);
+    const ubtns = uBox.querySelector(".row"), uview = uBox.querySelector(".units");
+    function showUnit(u) {
+      ubtns.querySelectorAll(".btn").forEach((b) => b.classList.toggle("sel", b.dataset.u === u.n));
+      const size = 100 / u.per, value = +(2 * u.per).toFixed(2);
+      uview.innerHTML = `
+        <div class="urow"><span class="lab" style="color:#3A7525;font-weight:700">${value}</span><span style="font-size:14px;color:#52606D;text-align:left">← המספר</span><span></span></div>
+        <div class="urow"><span class="lab">×</span><span class="unit" style="width:${Math.max(size / 2, 0.8)}%"></span><span class="uname">1 ${u.n}</span></div>
+        <div class="urow"><span class="lab">=</span><span class="unit" style="width:100%;background:#C9A227"></span><span class="uname">2 m</span></div>`;
+    }
+    U.forEach((u) => {
+      const b = el(`<button type="button" class="btn" data-u="${u.n}">${u.n}</button>`);
+      b.addEventListener("click", () => showUnit(u));
+      ubtns.appendChild(b);
+    });
+    showUnit(U[0]);
+    s.appendChild(uBox);
+
+    s.appendChild(choiceQ(fmt(T.s2_check), [
+      { label: T.s2_optA, ok: true, text: T.s2_okA },
+      { label: T.s2_optB, ok: false, text: T.s2_badB }], () => done(1)));
+    screens.appendChild(s);
+  })();
+
+  // ================= 3: a degree is a unit =================
+  (function () {
+    const s = el(`<section class="hidden"></section>`);
+    s.appendChild(el(`<p>${fmt(T.s3_lead)}</p>`));
+    const L = 470;
+    s.appendChild(el(`<div class="stage">${sticks([
+      { len: L, stick: L / 10, color: "#549E39", label: T.s3_lblC },
+      { len: L, stick: L / 18, color: "#8E7CC3", label: T.s3_lblF }], 640)}</div>`));
+    s.appendChild(twoCols(
+      { head: T.s2_colA, q: T.s2_colA_q, eq: `1 °C = ${H("1.8")} °F`, where: T.s3_colA_where, use: T.s3_colA_use,
+        useEq: `${frac("1 °C", "1.8 °F")} &nbsp;או&nbsp; ${frac("1.8 °F", "1 °C")}` },
+      { head: T.s2_colB, q: T.s2_colB_q, eq: `ΔT(°F) = ${frac(H("1.8") + " °F", "1 °C")} · ΔT(°C)`, where: T.s3_colB_where, use: T.s3_colB_use,
+        useEq: `${frac("1.8 °F", "1 °C")} · 10 °C = 18 °F` }));
+    s.appendChild(el(`<div class="call plain">${fmt(T.s3_note)}</div>`));
+    s.appendChild(numQ(fmt(T.s3_ask), [
+      { test: near(45, 0.6), ok: true, text: T.s3_ok },
+      { test: near(13.9, 0.3), ok: false, text: T.s3_bad13 },
+      { test: near(77, 0.6), ok: false, text: T.s3_bad77 }], T.s3_badX, () => done(2)));
+    screens.appendChild(s);
+  })();
+
+  // ================= 4: a thermometer reading =================
+  (function () {
+    const s = el(`<section class="hidden"></section>`);
+    s.appendChild(el(`<p>${fmt(T.s4_lead)}</p>`));
+    const stage = el(`<div class="stage"></div>`);
+    const slider = el(`<input type="range" min="-20" max="100" step="1" value="25" style="width:100%;direction:ltr;accent-color:#3A7525" aria-label="טמפרטורה במעלות צלזיוס">`);
+    const read = el(`<div class="box" style="text-align:center"></div>`);
+    s.appendChild(stage); s.appendChild(slider); s.appendChild(read);
+    const W = 640, X0 = 30, X1 = W - 30, CMIN = -25, CMAX = 105;
+    const xC = (c) => X0 + (c - CMIN) / (CMAX - CMIN) * (X1 - X0);
+    function draw() {
+      const c = +slider.value, f = 1.8 * c + 32;
+      // on a phone the drawing shrinks, so labels are larger and sparser
+      const narrow = stage.clientWidth > 0 && stage.clientWidth < 520;
+      const fs = narrow ? 22 : 13, cs = narrow ? 20 : 10, fstep = narrow ? 40 : 20;
+      const yC = 46, yF = 130;
+      let g = `<svg viewBox="0 0 ${W} 190">`;
+      g += `<line x1="${X0}" y1="${yC}" x2="${X1}" y2="${yC}" stroke="#549E39" stroke-width="3"/>`;
+      g += `<line x1="${X0}" y1="${yF}" x2="${X1}" y2="${yF}" stroke="#8E7CC3" stroke-width="3"/>`;
+      for (let t = -20; t <= 100; t += 10) {
+        const x = xC(t);
+        g += `<line x1="${x}" y1="${yC - 8}" x2="${x}" y2="${yC}" stroke="#549E39" stroke-width="${t === 0 ? 3 : 1.5}"/>`;
+        if (t % cs === 0) g += `<text x="${x}" y="${yC - 14}" text-anchor="middle" font-family="Arial" font-size="${fs}" fill="${t === 0 ? "#C00000" : "#3A7525"}" font-weight="${t === 0 ? 700 : 400}">${t}</text>`;
+      }
+      for (let ff = -20; ff <= 220; ff += 20) {
+        const x = xC((ff - 32) / 1.8);
+        if (x < X0 - 1 || x > X1 + 1) continue;
+        g += `<line x1="${x}" y1="${yF}" x2="${x}" y2="${yF + 8}" stroke="#8E7CC3" stroke-width="${ff === 0 ? 3 : 1.5}"/>`;
+        if (ff % fstep === 0) g += `<text x="${x}" y="${yF + 12 + fs}" text-anchor="middle" font-family="Arial" font-size="${fs}" fill="${ff === 0 ? "#C00000" : "#6b5aa6"}" font-weight="${ff === 0 ? 700 : 400}">${ff}</text>`;
+      }
+      // where 0 °C sits on the F scale
+      g += `<line x1="${xC(0)}" y1="${yC}" x2="${xC(0)}" y2="${yF}" stroke="#C00000" stroke-dasharray="4 4"/>`;
+      g += `<text x="${xC(0) + 6}" y="${(yC + yF) / 2 + 5}" font-family="Arial" font-size="${fs}" fill="#C00000">0 °C = 32 °F</text>`;
+      const x = xC(c);
+      g += `<line x1="${x}" y1="${yC - 2}" x2="${x}" y2="${yF + 2}" stroke="#1F2933" stroke-width="2.5"/>`;
+      g += `<circle cx="${x}" cy="${yC}" r="6" fill="#1F2933"/><circle cx="${x}" cy="${yF}" r="6" fill="#1F2933"/>`;
+      g += `<text x="${X1}" y="${yC + 26}" text-anchor="end" font-family="Arial" font-size="${fs}" fill="#3A7525">°C</text>`;
+      g += `<text x="${X1}" y="${yF - 12}" text-anchor="end" font-family="Arial" font-size="${fs}" fill="#6b5aa6">°F</text>`;
+      stage.innerHTML = g + `</svg>`;
+      read.innerHTML = `<span class="m up" style="font-size:22px">T(°F) = ${frac(H("1.8") + " °F", "1 °C")} · ${c} °C <span style="color:#C00000;font-weight:700">+ 32 °F</span> = ${Math.round(f * 10) / 10} °F</span>`;
+    }
+    slider.addEventListener("input", draw);
+    document.addEventListener("screen", (e) => { if (e.detail === 3) draw(); });
+    window.addEventListener("resize", () => { if (state.i === 3) draw(); });
+    draw();
+    s.appendChild(el(`<div class="call red">${fmt(T.s4_alert)}</div>`));
+    s.appendChild(el(`<div class="cols" style="grid-template-columns:1fr">
+      <div class="col b"><h3>${fmt(T.s4_colB)}</h3><div class="in">
+        <div class="eq m up">T(°F) = ${frac(H("1.8") + " °F", "1 °C")} · T(°C) <span style="color:#C00000">+ 32 °F</span></div>
+        <div class="where">${fmt(T.s4_why32)}</div></div></div></div>`));
+    s.appendChild(el(`<p>${fmt(T.s4_ruler)}</p>`));
+    s.appendChild(numQ(fmt(T.s4_ask), [
+      { test: near(77, 0.6), ok: true, text: T.s4_ok },
+      { test: near(45, 0.6), ok: false, text: T.s4_bad45 }], T.s4_badX, () => done(3)));
+    screens.appendChild(s);
+  })();
+
+  // ================= 5: summary and check =================
+  (function () {
+    const s = el(`<section class="hidden"></section>`);
+    const h = T.s5_rowHead;
+    s.appendChild(el(`<p>${fmt(T.s5_lead)}</p>`));
+    s.appendChild(el(`<div class="box"><div class="qrow"><span class="num">1</span><span>${fmt(T.s5_ask1)}</span></div>
+      <div class="qrow" style="margin-top:8px"><span class="num">2</span><span>${fmt(T.s5_ask2)}</span></div></div>`));
+    s.appendChild(el(`<table class="sum"><thead><tr><th>${esc(h[0])}</th><th>${esc(h[1])}</th><th>${esc(h[2])}</th></tr></thead>
+      <tbody>${T.s5_rows.map((r) => `<tr><td>${fmt(r[0])}</td><td>${fmt(r[1])}</td><td>${fmt(r[2])}</td></tr>`).join("")}</tbody></table>`));
+    const got = { mc: false, items: T.s5_items.map(() => false) };
+    const fin = el(`<div class="call hidden">${fmt(T.s5_done)}</div>`);
+    const check = () => { if (got.mc && got.items.every(Boolean)) { fin.classList.remove("hidden"); done(4); } };
+    s.appendChild(choiceQ(fmt(T.s5_q), [
+      { label: T.s5_optA, ok: true, text: T.s5_okA },
+      { label: T.s5_optB, ok: false, text: T.s5_badB }], () => { got.mc = true; check(); }));
+    s.appendChild(el(`<p style="font-weight:700;margin-top:16px">${fmt(T.s5_sortLead)}</p>`));
+    T.s5_items.forEach((it, i) => {
+      const q = choiceQ(fmt(it.q), it.opts.map((o) => ({ label: o.t, ok: o.ok, text: o.fb })),
+        () => { got.items[i] = true; check(); });
+      q.classList.add("item");
+      s.appendChild(q);
+    });
+    s.appendChild(fin);
+    screens.appendChild(s);
+  })();
+
+  paint();
+})();
+</script>
+</body>
+</html>

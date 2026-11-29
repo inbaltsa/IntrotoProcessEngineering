@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>דרגות חופש: מיחזור אצטון</title>
+<link rel="stylesheet" href="mb-sim.css">
+<style>
+  .info-row { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .info-row:last-child { border-bottom: 0; }
+  .info-row input[type=checkbox] { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--ink); }
+  .info-row label { cursor: pointer; font-size: 0.93rem; }
+  .info-row .sub { grid-column: 2; }
+  .info-row .sub input[type=range] { width: 100%; accent-color: var(--blue); }
+  .info-row .val { font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+  .count { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .count h3 { margin: 0 0 4px; font-size: 0.95rem; }
+  .count ul { margin: 0; padding-inline-start: 18px; font-size: 0.9rem; }
+  .count li { margin: 1px 0; }
+  .count .num { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .dof { text-align: center; margin-top: 10px; }
+  .dof .big { font-size: 1.35rem; font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+  details.sol { margin-top: 10px; }
+  details.sol summary { cursor: pointer; font-weight: 700; }
+  @media (max-width: 560px) { .count { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="sim">
+  <h1>ניתוח דרגות חופש: מיחזור אצטון</h1>
+  <p class="lead">עמוד זיקוק במצב עמיד מפריד פסולת של אצטון ומים. סמנו אילו נתונים ידועים, וראו איך משתנה מספר דרגות החופש.</p>
+
+  <div class="row">
+    <div class="diagram" style="flex:1.4 1 380px"><svg id="svg" viewBox="0 0 520 334" role="img" aria-label="תרשים עמוד הזיקוק"></svg></div>
+
+    <div class="panel" style="flex:1 1 260px">
+      <div class="toolbar" style="margin:0 0 4px">
+        <strong>מה ידוע לנו?</strong>
+      </div>
+      <div class="info-row">
+        <input type="checkbox" id="kF" checked><label for="kF">ספיקת ההזנה: <span class="val">F = 2500 kg/h</span></label>
+      </div>
+      <div class="info-row">
+        <input type="checkbox" id="kxF" checked><label for="kxF">הרכב ההזנה: <span class="val">40%</span> אצטון</label>
+      </div>
+      <div class="info-row">
+        <input type="checkbox" id="kD" checked><label for="kD">מד זרימה על התוצר העליון: <span class="val" id="vD"></span></label>
+        <div class="sub"><input type="range" id="sD" min="800" max="1200" step="10" value="1000" aria-label="קריאת מד הזרימה"></div>
+      </div>
+      <div class="info-row">
+        <input type="checkbox" id="kxB" checked><label for="kxB">רגולציה: <span class="val">2%</span> אצטון בשפכים</label>
+      </div>
+      <div class="info-row">
+        <input type="checkbox" id="kB"><label for="kB">מדידה נוספת: ספיקת השפכים <span class="val" id="vB"></span></label>
+        <div class="sub"><input type="range" id="sB" min="1200" max="1800" step="10" value="1500" aria-label="ספיקת השפכים הנמדדת"></div>
+      </div>
+      <div style="margin-top:8px">
+        <span style="font-size:0.9rem">אופן הספירה:</span>
+        <div class="seg" id="cntSeg">
+          <button data-c="full" class="on">מלאה</button>
+          <button data-c="econ">חסכונית</button>
+        </div>
+        <p class="note" id="cntNote"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="count">
+      <div><h3>נעלמים</h3><div class="num" id="nU"></div><ul id="lU"></ul></div>
+      <div><h3>משוואות בלתי-תלויות</h3><div class="num" id="nE"></div><ul id="lE"></ul></div>
+    </div>
+    <div class="dof"><span class="big" id="dofEq"></span></div>
+    <div class="status" id="stat"></div>
+    <details class="sol" id="solBox"><summary>ואם נפתור?</summary><div id="sol"></div></details>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const fmt = (v, d = 0) => (Math.abs(v) < 1e-9 ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  let count = 'full';
+
+  const st = () => ({
+    kF: $('#kF').checked, kxF: $('#kxF').checked, kD: $('#kD').checked, kxB: $('#kxB').checked, kB: $('#kB').checked,
+    D: +$('#sD').value, B: +$('#sB').value
+  });
+
+  // ---------- diagram ----------
+  function box(x, y, txt, known, w) {
+    w = w || 118;
+    const stroke = known ? '#9aa6b5' : '#c62828', fill = known ? '#ffffff' : '#fdeaea', col = known ? '#1e3a5f' : '#c62828';
+    return `<rect x="${x}" y="${y}" width="${w}" height="24" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${known ? 1 : 2}"/>` +
+      `<text x="${x + w / 2}" y="${y + 17}" text-anchor="middle" font-size="14" font-weight="700" fill="${col}" direction="ltr">${txt}</text>`;
+  }
+  function arrow(x1, y1, x2, y2) {
+    return `<line x1="${x1}" y1="${y1}" x2="${x2 - 10}" y2="${y2}" stroke="#1e3a5f" stroke-width="3"/>` +
+      `<polygon points="${x2},${y2} ${x2 - 12},${y2 - 7} ${x2 - 12},${y2 + 7}" fill="#1e3a5f"/>`;
+  }
+  function draw(s) {
+    const full = count === 'full';
+    let g = '';
+    // column
+    g += `<rect x="210" y="40" width="80" height="250" rx="36" fill="#f3f7fc" stroke="#1e3a5f" stroke-width="2.5"/>`;
+    for (let i = 0; i < 6; i++) g += `<line x1="222" y1="${85 + i * 34}" x2="278" y2="${85 + i * 34}" stroke="#b8c2cf" stroke-width="2"/>`;
+    g += `<text x="195" y="324" text-anchor="middle" font-size="13" fill="#4a5a6e">עמוד זיקוק</text>`;
+    // feed
+    g += arrow(20, 165, 208, 165);
+    g += `<text x="95" y="152" text-anchor="middle" font-size="13" fill="#4a5a6e">הזנה (פסולת)</text>`;
+    g += box(20, 176, s.kF ? 'F = 2500 kg/h' : 'F = ?', s.kF, 150);
+    g += box(20, 206, s.kxF ? 'xA = 0.40' : 'xA,F = ?', s.kxF, 150);
+    if (full) g += box(20, 236, s.kxF ? 'xW = 0.60' : 'xW,F = ?', s.kxF, 150);
+    // top product
+    g += `<line x1="250" y1="40" x2="250" y2="22" stroke="#1e3a5f" stroke-width="3"/>`;
+    g += arrow(250, 22, 500, 22).replace('x1="250" y1="22"', 'x1="250" y1="22"');
+    g += `<text x="410" y="13" text-anchor="middle" font-size="13" fill="#4a5a6e">תוצר עליון (אצטון לשימוש חוזר)</text>`;
+    // flowmeter icon
+    g += `<circle cx="318" cy="22" r="9" fill="#fff" stroke="#1e3a5f" stroke-width="2"/><line x1="318" y1="22" x2="323" y2="17" stroke="#1e3a5f" stroke-width="2"/>`;
+    g += box(340, 36, s.kD ? `D = ${fmt(s.D)} kg/h` : 'D = ?', s.kD, 160);
+    g += box(340, 66, 'xA,D = ?', false, 160);
+    if (full) g += box(340, 96, 'xW,D = ?', false, 160);
+    // bottom
+    g += `<line x1="250" y1="290" x2="250" y2="306" stroke="#1e3a5f" stroke-width="3"/>`;
+    g += arrow(250, 306, 500, 306);
+    g += `<text x="420" y="324" text-anchor="middle" font-size="13" fill="#4a5a6e">שפכים (זרם תחתון)</text>`;
+    const by = full ? 196 : 226;
+    g += box(340, by, s.kB ? `B = ${fmt(s.B)} kg/h` : 'B = ?', s.kB, 160);
+    g += box(340, by + 30, s.kxB ? 'xA = 0.02' : 'xA,B = ?', s.kxB, 160);
+    if (full) g += box(340, by + 60, s.kxB ? 'xW = 0.98' : 'xW,B = ?', s.kxB, 160);
+    $('#svg').innerHTML = g;
+  }
+
+  // ---------- counting ----------
+  function analyse(s) {
+    const full = count === 'full';
+    const U = [], E = [];
+    if (!s.kF) U.push('ספיקת ההזנה F');
+    if (!s.kxF) { U.push('שבר האצטון בהזנה'); if (full) U.push('שבר המים בהזנה'); }
+    if (!s.kD) U.push('ספיקת התוצר העליון D');
+    U.push('שבר האצטון בתוצר העליון'); if (full) U.push('שבר המים בתוצר העליון');
+    if (!s.kB) U.push('ספיקת השפכים B');
+    if (!s.kxB) { U.push('שבר האצטון בשפכים'); if (full) U.push('שבר המים בשפכים'); }
+
+    E.push('מאזן על האצטון', 'מאזן על המים');
+    if (full) {
+      E.push('סכום השברים בתוצר העליון = 1');
+      if (!s.kxF) E.push('סכום השברים בהזנה = 1');
+      if (!s.kxB) E.push('סכום השברים בשפכים = 1');
+    }
+    return { U, E, dof: U.length - E.length };
+  }
+
+  // ---------- solving (reduced form: water = 1 − acetone) ----------
+  function solve(s) {
+    const v = { F: s.kF ? 2500 : null, xF: s.kxF ? 0.40 : null, D: s.kD ? s.D : null, xD: null, B: s.kB ? s.B : null, xB: s.kxB ? 0.02 : null };
+    const used = { tot: false, ace: false };
+    const unk = keys => keys.filter(k => v[k] === null);
+    let progress = true;
+    while (progress) {
+      progress = false;
+      const ut = unk(['F', 'D', 'B']);
+      if (!used.tot && ut.length === 1) {
+        const k = ut[0];
+        v[k] = k === 'F' ? v.D + v.B : (k === 'D' ? v.F - v.B : v.F - v.D);
+        used.tot = true; progress = true;
+      }
+      const ua = unk(['F', 'xF', 'D', 'xD', 'B', 'xB']);
+      if (!used.ace && ua.length === 1) {
+        const k = ua[0];
+        const t = { F: v.F * v.xF, D: v.D * v.xD, B: v.B * v.xB };
+        if (k === 'xD') v.xD = (v.F * v.xF - v.B * v.xB) / v.D;
+        else if (k === 'xF') v.xF = (v.D * v.xD + v.B * v.xB) / v.F;
+        else if (k === 'xB') v.xB = (v.F * v.xF - v.D * v.xD) / v.B;
+        else if (k === 'F') v.F = (v.D * v.xD + v.B * v.xB) / v.xF;
+        else if (k === 'D') v.D = (v.F * v.xF - v.B * v.xB) / v.xD;
+        else if (k === 'B') v.B = (v.F * v.xF - v.D * v.xD) / v.xB;
+        used.ace = true; progress = true;
+      }
+    }
+    const left = Object.keys(v).filter(k => v[k] === null);
+    let contradiction = false, redundantTot = false;
+    if (!used.tot && unk(['F', 'D', 'B']).length === 0) {
+      redundantTot = true;
+      if (Math.abs(v.F - v.D - v.B) > 1) contradiction = true;
+    }
+    return { v, left, used, contradiction, redundantTot };
+  }
+
+  function render() {
+    const s = st();
+    $('#vD').textContent = `D = ${fmt(s.D)} kg/h`;
+    $('#vB').textContent = `B = ${fmt(s.B)} kg/h`;
+    $('#sD').disabled = !s.kD; $('#sB').disabled = !s.kB;
+    draw(s);
+    const a = analyse(s);
+    $('#nU').textContent = a.U.length; $('#nE').textContent = a.E.length;
+    $('#lU').innerHTML = a.U.map(x => `<li>${x}</li>`).join('');
+    $('#lE').innerHTML = a.E.map(x => `<li>${x}</li>`).join('');
+    $('#dofEq').textContent = `N_DOF = ${a.U.length} − ${a.E.length} = ${a.dof}`;
+
+    const r = solve(s), stt = $('#stat'), sol = $('#sol');
+    let cls, msg, solHtml = '';
+    if (a.dof > 0) {
+      cls = 'warn';
+      msg = `מערכת תת-מוגדרת: חסרים ${a.dof} נתונים או משוואות, ויש אינסוף פתרונות. לפני שמתחילים לחשב, צריך למצוא עוד מידע.`;
+      solHtml = '<p class="note">אין פתרון יחיד. כל ערך שנבחר לאחד הנעלמים ייתן פתרון אחר.</p>';
+    } else if (a.dof < 0) {
+      if (r.contradiction) {
+        cls = 'bad';
+        const Bc = r.v.F - r.v.D;
+        msg = `מערכת מוגדרת-יתר, והנתונים סותרים: לפי המאזן הכולל B = ${fmt(Bc)} kg/h, אבל המדידה הנוספת מראה ${fmt(s.B)} kg/h. צריך לבדוק איזה נתון שגוי.`;
+        solHtml = '<p class="note">אין ערכים שמקיימים את כל המשוואות יחד. מזיזים את מחוון המדידה הנוספת עד שהנתונים מתיישבים.</p>';
+      } else {
+        cls = 'warn';
+        msg = 'מערכת מוגדרת-יתר: יש נתון מיותר. במקרה הזה הנתונים עקביים זה עם זה, אבל אילו היו סותרים, לא היה פתרון בכלל.';
+      }
+    } else if (r.left.length) {
+      cls = 'warn';
+      msg = 'N_DOF = 0, ובכל זאת אין פתרון יחיד! כל שלוש הספיקות ידועות, ולכן המאזן הכולל לא מוסיף מידע חדש: זו ספירה כפולה. בפועל המערכת תת-מוגדרת.';
+      solHtml = '<p class="note">נשארו שני נעלמים (שברי האצטון) ורק משוואה אחת שימושית: מאזן האצטון.</p>';
+    } else {
+      cls = 'ok';
+      msg = 'מערכת מוגדרת היטב: מספר הנעלמים שווה למספר המשוואות, ויש פתרון יחיד. אפשר להתחיל לחשב.';
+    }
+
+    if (!solHtml && !r.left.length) {
+      const v = r.v;
+      const bad = [];
+      ['xF', 'xD', 'xB'].forEach(k => { if (v[k] < -1e-9 || v[k] > 1 + 1e-9) bad.push(k); });
+      ['F', 'D', 'B'].forEach(k => { if (v[k] < -1e-9) bad.push(k); });
+      solHtml = `<table class="res"><tr><th>זרם</th><th>ספיקה (kg/h)</th><th>שבר אצטון</th><th>שבר מים</th></tr>
+        <tr><td>הזנה</td><td>${fmt(v.F)}</td><td>${fmt(v.xF, 3)}</td><td>${fmt(1 - v.xF, 3)}</td></tr>
+        <tr><td>תוצר עליון</td><td>${fmt(v.D)}</td><td>${fmt(v.xD, 3)}</td><td>${fmt(1 - v.xD, 3)}</td></tr>
+        <tr><td>שפכים</td><td>${fmt(v.B)}</td><td>${fmt(v.xB, 3)}</td><td>${fmt(1 - v.xB, 3)}</td></tr></table>`;
+      if (bad.length) {
+        solHtml += `<div class="status bad">התוצאה לא פיזיקלית: ${bad.some(k => k[0] === 'x') ? 'שבר מסה יצא גדול מ-1 או שלילי' : 'ספיקה יצאה שלילית'}. ניתוח דרגות החופש אומר רק שיש פתרון יחיד, לא שהוא הגיוני. לכן תמיד מסיימים בבדיקת שפיות.</div>`;
+      } else if (a.dof === 0) {
+        solHtml += `<p class="note">טוהר האצטון הממוחזר: ${fmt(v.xD * 100, 1)}%. בדיקת שפיות: כל השברים בין 0 ל-1 וכל הספיקות חיוביות.</p>`;
+      }
+    }
+    stt.className = 'status ' + cls; stt.textContent = msg;
+    sol.innerHTML = solHtml;
+  }
+
+  ['kF', 'kxF', 'kD', 'kxB', 'kB'].forEach(id => $('#' + id).addEventListener('change', render));
+  ['sD', 'sB'].forEach(id => $('#' + id).addEventListener('input', render));
+  document.querySelectorAll('#cntSeg button').forEach(b => b.addEventListener('click', () => {
+    count = b.dataset.c;
+    setNote();
+    document.querySelectorAll('#cntSeg button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  }));
+  function setNote() {
+    $('#cntNote').textContent = count === 'full'
+      ? 'כל שבר מסה הוא נעלם נפרד, ולכל זרם עם הרכב לא ידוע מוסיפים משוואה: סכום השברים = 1.'
+      : 'מגדירים מראש x(מים) = 1 − x(אצטון). יש נעלם אחד פחות ומשוואה אחת פחות, ודרגות החופש לא משתנות.';
+  }
+  setNote();
+  render();
+})();
+</script>
+<script src="mb-autoheight.js"></script>
+</body>
+</html>

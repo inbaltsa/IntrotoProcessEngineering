@@ -746,3 +746,8 @@ body.cover-page .title-block {
 .report-error-hint { font-size: 0.78rem; color: var(--ink-500, #555); margin-top: 0.55rem; text-align: center; }
 
 @media print { .report-error-btn, .report-error-panel { display: none !important; } }
+
+/* ===== Embedded simulations (chapter 4) ===== */
+.sim-embed { margin: 0.6rem 0 1.4rem; border: 1px solid #d7dfe9; border-radius: 12px; overflow: hidden; background: #fff; }
+.sim-embed iframe { display: block; width: 100%; }
+.sim-embed .sim-open { margin: 0; padding: 0.35rem 0.9rem; font-size: 0.88rem; background: #f3f7fc; border-top: 1px solid #d7dfe9; }
