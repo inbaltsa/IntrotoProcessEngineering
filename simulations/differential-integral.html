@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>מאזן דיפרנציאלי ואינטגרלי</title>
 <link rel="stylesheet" href="mb-sim.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="mb-math.js"></script>
+
 <style>
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
   .card h3 { margin: 0 0 2px; font-size: 1rem; }
   .card .what { margin: 0 0 6px; font-size: 0.88rem; color: var(--ink-soft); }
   .card .eq { font-size: 1.02rem; }
+  .card .eq .katex { font-size: 1.08em; }
   .card.diff { border-top: 4px solid var(--purple); }
   .card.int { border-top: 4px solid var(--green); }
   .tline { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
@@ -164,8 +169,8 @@
     const dM = Mc - M0;
     let sumIn = 0, sumOut = 0;
     for (let i = 0; i < kk; i++) { sumIn += rin[i] * DT; sumOut += rout[i] * DT; }
-    $('#eqD').innerHTML = `dM/dt = ṁin − ṁout = ${aC} − ${bC} = <b style="color:#7b3fb5">${fmt(aC - bC)}</b> kg/min`;
-    $('#eqI').innerHTML = `ΔM = m<sub>in</sub> − m<sub>out</sub> = ${fmt(sumIn)} − ${fmt(sumOut)} = <b style="color:#2e8b57">${fmt(dM)}</b> kg`;
+    mbTex('#eqD', `\\dfrac{dM}{dt} = \\dot m_{\\mathrm{in}} - \\dot m_{\\mathrm{out}} = ${mbNum(aC)} - ${mbNum(bC)} = ${mbCol('#7b3fb5', mbNum(aC - bC))}\\ \\mathrm{\\tfrac{kg}{min}}`, `dM/dt = ${aC - bC} kg/min`);
+    mbTex('#eqI', `\\Delta M = m_{\\mathrm{in}} - m_{\\mathrm{out}} = ${mbNum(sumIn)} - ${mbNum(sumOut)} = ${mbCol('#2e8b57', mbNum(dM))}\\ \\mathrm{kg}`, `ΔM = ${dM} kg`);
 
     const st = $('#stat');
     if (n === 0) { st.className = 'status info'; st.textContent = 'לחצו על "הפעלה". אפשר לשנות את הספיקות גם תוך כדי ריצה.'; }

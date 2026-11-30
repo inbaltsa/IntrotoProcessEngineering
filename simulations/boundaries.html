@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>גבולות מערכת</title>
 <link rel="stylesheet" href="mb-sim.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="mb-math.js"></script>
+
 <style>
   .unit { cursor: pointer; }
   .unit rect { transition: fill .15s; }
@@ -204,9 +208,10 @@
     const internal = S.filter(s => classify(s, sel) === 'internal').map(s => s.k);
     $('#crossTxt').innerHTML = 'נכנסים: <b>' + (ins.join(', ') || 'אין') + '</b> · יוצאים: <b>' + (outs.join(', ') || 'אין') + '</b>' +
       (internal.length ? ' · זרמים פנימיים (לא במאזן): <b>' + internal.join(', ') + '</b>' : '');
-    $('#eqGen').textContent = 'In = Out';
+    mbTex('#eqGen', '\\sum \\text{In} = \\sum \\text{Out}');
     $('#eqNote').textContent = 'מצב עמיד, מאזן על כלל החומר: מה שנכנס דרך הגבול שווה למה שיוצא דרכו.';
-    $('#eqSys').textContent = ins.join(' + ') + '  =  ' + outs.join(' + ');
+    const tx = k => k.replace('₁', '_1').replace('₂', '_2');
+    mbTex('#eqSys', ins.map(tx).join(' + ') + ' = ' + outs.map(tx).join(' + '));
     const st = $('#stat');
     st.className = 'status info';
     st.textContent = internal.length

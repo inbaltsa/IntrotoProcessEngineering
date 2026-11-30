@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>דרגות חופש: מיחזור אצטון</title>
 <link rel="stylesheet" href="mb-sim.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="mb-math.js"></script>
+
 <style>
   .info-row { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--line); }
   .info-row:last-child { border-bottom: 0; }
@@ -19,8 +23,7 @@
   .count li { margin: 1px 0; }
   .count .num { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
   .dof { text-align: center; margin-top: 10px; }
-  .dof .big { font-size: 1.4rem; font-weight: 700; direction: ltr; unicode-bidi: isolate; font-family: 'Cambria Math', 'Times New Roman', serif; font-style: italic; }
-  .dof .big sub { font-size: 0.6em; font-style: normal; }
+  .dof .big { font-size: 1.3rem; direction: ltr; unicode-bidi: isolate; }
   details.sol { margin-top: 10px; }
   details.sol summary { cursor: pointer; font-weight: 700; }
   @media (max-width: 560px) { .count { grid-template-columns: 1fr; } }
@@ -198,7 +201,7 @@
     $('#nU').textContent = a.U.length; $('#nE').textContent = a.E.length;
     $('#lU').innerHTML = a.U.map(x => `<li>${x}</li>`).join('');
     $('#lE').innerHTML = a.E.map(x => `<li>${x}</li>`).join('');
-    $('#dofEq').innerHTML = `N<sub>DOF</sub> = ${a.U.length} − ${a.E.length} = ${String(a.dof).replace('-', '−')}`;
+    mbTex('#dofEq', `N_{\\mathrm{DOF}} = N_{\\mathrm{unknowns}} - N_{\\mathrm{equations}} = ${a.U.length} - ${a.E.length} = \\boldsymbol{${a.dof}}`, `N_DOF = ${a.dof}`);
 
     const r = solve(s), stt = $('#stat'), sol = $('#sol');
     let cls, msg, solHtml = '';

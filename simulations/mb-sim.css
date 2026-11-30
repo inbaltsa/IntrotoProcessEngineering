@@ -115,3 +115,6 @@ svg text { font-family: "Assistant", "Arimo", "Segoe UI", Arial, sans-serif; }
   .sim { padding: 8px 6px 12px; }
   .sim h1 { font-size: 1.1rem; }
 }
+
+/* KaTeX equations */
+.eq .katex { font-weight: normal; font-size: 1.18em; }

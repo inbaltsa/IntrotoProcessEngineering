@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ערבוב מנתי: תמיסת מלח</title>
 <link rel="stylesheet" href="mb-sim.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="mb-math.js"></script>
+
 <style>
   .hide-res .resv { filter: blur(6px); user-select: none; }
   .chk { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; cursor: pointer; }
@@ -134,8 +138,9 @@
     $('#line').innerHTML = L;
 
     // equations and table
-    $('#eqT').textContent = `m₁ + m₂ = ${fmt(mf)}`;
-    $('#eqS').textContent = `${x1.toFixed(4).replace(/0+$/, '')}·m₁ + ${x2.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}·m₂ = ${fmt(mf)}·${xf.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')} = ${fmt(mf * xf, 1)}`;
+    const dec = v => v.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+    mbTex('#eqT', `m_1 + m_2 = ${mbNum(mf)}`);
+    mbTex('#eqS', `${dec(x1)}\\,m_1 + ${dec(x2)}\\,m_2 = ${mbNum(mf)} \\cdot ${dec(xf)} = ${mbNum(mf * xf, 1)}`);
     $('#m1').textContent = err ? '—' : fmt(m1, 1); $('#s1').textContent = err ? '—' : fmt(m1 * x1, 2);
     $('#m2').textContent = err ? '—' : fmt(m2, 1); $('#s2').textContent = err ? '—' : fmt(m2 * x2, 2);
     $('#mf').textContent = fmt(mf, 1); $('#sf').textContent = fmt(mf * xf, 2);

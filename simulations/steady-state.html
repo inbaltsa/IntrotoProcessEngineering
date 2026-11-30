@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>מצב עמיד</title>
 <link rel="stylesheet" href="mb-sim.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="mb-math.js"></script>
+
 <style>
   .view { display: none; }
   .view.on { display: block; }
@@ -134,7 +138,7 @@
     $('#tMass').innerHTML = m;
 
     // status
-    $('#tEq').innerHTML = `dM/dt = ṁin − ṁout = ${a} − ${fmt(out, 1)} = <b>${fmt(dMdt, 1)}</b> kg/min`;
+    mbTex('#tEq', `\\dfrac{dM}{dt} = \\dot m_{\\mathrm{in}} - \\dot m_{\\mathrm{out}} = ${mbNum(a)} - ${mbNum(out, 1)} = \\boldsymbol{${mbNum(dMdt, 1)}}\\ \\mathrm{\\tfrac{kg}{min}}`);
     const steady = Math.abs(dMdt) < 0.15;
     const b = $('#tBadge'), st = $('#tStat');
     if (T.hist.length === 0) { b.className = 'badge idle'; b.textContent = 'לא פועל'; st.textContent = 'המיכל מתחיל ריק. לחצו על "הפעלה" ועקבו אחרי הגרפים.'; }

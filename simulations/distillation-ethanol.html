@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>זיקוק אתנול במצב עמיד</title>
 <link rel="stylesheet" href="mb-sim.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="mb-math.js"></script>
+
 <style>
   .hide-res .resv { filter: blur(6px); user-select: none; }
   .key { display: flex; gap: 14px; font-size: 0.85rem; color: var(--ink-soft); margin: 6px 4px 0; flex-wrap: wrap; }
@@ -117,8 +121,8 @@
     $('#svg').innerHTML = g;
 
     // equations
-    $('#eqT').textContent = `${fmt(F)} = ṁ₁ + ṁ₂`;
-    $('#eqE').textContent = `${fmt(F)}·${xF.toFixed(2)} = ${xD.toFixed(2)}·ṁ₁ + ${xB.toFixed(2)}·ṁ₂`;
+    mbTex('#eqT', `${mbNum(F)} = \\dot m_1 + \\dot m_2`);
+    mbTex('#eqE', `${mbNum(F)} \\cdot ${xF.toFixed(2)} = ${xD.toFixed(2)}\\,\\dot m_1 + ${xB.toFixed(2)}\\,\\dot m_2`);
 
     // table
     $('#tF').textContent = fmt(F); $('#tFe').textContent = fmt(F * xF); $('#tFw').textContent = fmt(F * (1 - xF));
